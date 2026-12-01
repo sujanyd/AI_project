@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 118" width="100%" fill="none">
+  <rect x="1" y="1" width="1118" height="116" fill="#0A0A0A"/>
+  <text x="20" y="25" fill="#F4F4F0" fill-opacity="0.6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" letter-spacing="2.2">SECTOR ARCHITECTURE // ZERO-MUTATION EXECUTION LOOP</text>
+  <line x1="20" y1="35" x2="1100" y2="35" stroke="#F4F4F0" stroke-opacity="0.18"/>
+
+  <!-- S1 -->
+  <rect x="20" y="48" width="152" height="52" fill="#F4F4F0"/>
+  <text x="31" y="67" fill="#0A0A0A" font-family="ui-monospace, Menlo, monospace" font-size="9" font-weight="700" letter-spacing="1.2">S1 // INGEST</text>
+  <text x="31" y="88" fill="#0A0A0A" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="800">REPO / .PY / API</text>
+
+  <line x1="172" y1="74" x2="198" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
+  <polygon points="198,70 206,74 198,78" fill="#F4F4F0"/>
+
+  <!-- S2 -->
+  <rect x="208" y="48" width="152" height="52" fill="#0A0A0A" stroke="#F4F4F0" stroke-width="1.5"/>
+  <text x="219" y="67" fill="#F4F4F0" fill-opacity="0.65" font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.2">S2 // SANDBOX</text>
+  <text x="219" y="88" fill="#F4F4F0" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="700">ISOLATED RUN</text>
+
+  <line x1="360" y1="74" x2="386" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
+  <polygon points="386,70 394,74 386,78" fill="#F4F4F0"/>
+
+  <!-- S3 -->
+  <rect x="396" y="48" width="152" height="52" fill="#0A0A0A" stroke="#F4F4F0" stroke-opacity="0.55"/>
+  <text x="407" y="67" fill="#F4F4F0" fill-opacity="0.65" font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.2">S3 // BENCH</text>
+  <text x="407" y="88" fill="#F4F4F0" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="700">12-CASE SUITE</text>
+
+  <line x1="548" y1="74" x2="574" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
+  <polygon points="574,70 582,74 574,78" fill="#F4F4F0"/>
+
+  <!-- S4 -->
+  <rect x="584" y="48" width="152" height="52" fill="#0A0A0A" stroke="#F4F4F0" stroke-opacity="0.55"/>
+  <text x="595" y="67" fill="#F4F4F0" fill-opacity="0.65" font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.2">S4 // TELEMETRY</text>
+  <text x="595" y="88" fill="#F4F4F0" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="700">SQLITE TRACES</text>
+
+  <line x1="736" y1="74" x2="762" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
+  <polygon points="762,70 770,74 762,78" fill="#F4F4F0"/>
+
+  <!-- S5 -->
+  <rect x="772" y="48" width="144" height="52" fill="#0A0A0A" stroke="#F4F4F0" stroke-opacity="0.55"/>
+  <text x="783" y="67" fill="#F4F4F0" fill-opacity="0.65" font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.2">S5 // AUTOFIX</text>
+  <text x="783" y="88" fill="#F4F4F0" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="700">COPY PATCH</text>
+
+  <line x1="916" y1="74" x2="942" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
+  <polygon points="942,70 950,74 942,78" fill="#F4F4F0"/>
+
+  <!-- S6 -->
+  <rect x="952" y="48" width="148" height="52" fill="#F4F4F0"/>
+  <text x="963" y="67" fill="#0A0A0A" font-family="ui-monospace, Menlo, monospace" font-size="9" font-weight="700" letter-spacing="1.2">S6 // SIGN-OFF</text>
+  <text x="963" y="88" fill="#0A0A0A" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="800">HUMAN GATE</text>
+</svg>

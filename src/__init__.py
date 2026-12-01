@@ -10,6 +10,7 @@ from src.models import (
     ToolCallResult,
     get_default_config,
     get_baseline_fast_fail_config,
+    get_no_retry_config,
 )
 from src.tools import (
     OrderLookupTool,
@@ -30,6 +31,8 @@ from src.evaluation import (
     evaluate,
     build_canonical_cases,
     build_canonical_case_list,
+    build_hardened_cases,
+    build_hardened_case_list,
     calculate_task_success,
     calculate_tool_failures,
     calculate_recovery,
@@ -55,6 +58,7 @@ __all__ = [
     "ToolCallResult",
     "get_default_config",
     "get_baseline_fast_fail_config",
+    "get_no_retry_config",
     "OrderLookupTool",
     "ShippingPolicyLookupTool",
     "ResponseValidationTool",
@@ -71,6 +75,8 @@ __all__ = [
     "evaluate",
     "build_canonical_cases",
     "build_canonical_case_list",
+    "build_hardened_cases",
+    "build_hardened_case_list",
     "calculate_task_success",
     "calculate_tool_failures",
     "calculate_recovery",

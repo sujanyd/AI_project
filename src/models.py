@@ -81,6 +81,25 @@ def get_baseline_fast_fail_config() -> AgentConfig:
     )
 
 
+def get_no_retry_config() -> AgentConfig:
+    """
+    Controlled repair-demo configuration (v1.0.0-no-retry):
+    Identical to v1.0.0 except retry_count=0, so transient tool timeouts fail until
+    repaired via the allowlisted retry_count (0 -> 1) autofix workflow.
+    """
+    return AgentConfig(
+        version="v1.0.0-no-retry",
+        max_steps=4,
+        max_tool_calls=3,
+        tool_timeout_ms=2000.0,
+        run_timeout_ms=10000.0,
+        retry_count=0,
+        clarification_prompt="Please provide your Order ID (format ORD-XXXXX) so I can assist you.",
+        strict_policy_verification=True,
+        validate_response=True,
+    )
+
+
 @dataclass
 class AgentInput:
     case_id: str

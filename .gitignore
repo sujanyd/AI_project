@@ -4,5 +4,6 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 
-# Local SQLite trace stores
+# Local SQLite trace stores & isolated local sandboxes
 *.db
+data/sandboxes/

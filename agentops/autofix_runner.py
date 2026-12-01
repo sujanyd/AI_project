@@ -37,6 +37,7 @@ from src.evaluation import (
     SuiteReport,
     build_canonical_case_list,
     build_canonical_cases,
+    build_hardened_case_list,
     calculate_suite_metrics,
     compare_agents,
     evaluate,
@@ -94,11 +95,12 @@ class AutofixCoordinator:
     def __init__(self, db_path: str, cases: Optional[List[Case]] = None):
         self.db_path = db_path
         self.cases_list = cases or build_canonical_case_list()
-        self.cases_dict = {c.case_id: c for c in self.cases_list}
+        self.all_cases_list = cases or build_hardened_case_list()
+        self.cases_dict = {c.case_id: c for c in self.all_cases_list}
         init_db(self.db_path)
         self.diagnosis_tools = TraceStoreDiagnosisTools(
             self.db_path,
-            case_expectations_from_cases(self.cases_list),
+            case_expectations_from_cases(self.all_cases_list),
         )
 
     def diagnose_run(self, run_id: str, goal: Optional[str] = None) -> DiagnosisResult:
@@ -285,19 +287,26 @@ class AutofixCoordinator:
         retest_eval = evaluate(target_case, retest_res, retest_events)
         save_evaluation(self.db_path, retest_eval.to_record())
 
+        # Use full hardened suite for regression if source case is an extended case, else canonical suite
+        regression_cases = (
+            self.all_cases_list
+            if source_case_id not in {c.case_id for c in self.cases_list}
+            else self.cases_list
+        )
+
         cand_suite_report = run_suite_evaluation(
             agent=candidate_agent,
-            cases=self.cases_list,
+            cases=regression_cases,
             db_path=self.db_path,
             config_role=CONFIG_ROLE_CANDIDATE,
-            baseline_run_id_map={c.case_id: candidate.source_run_ids[0] for c in self.cases_list},
+            baseline_run_id_map={c.case_id: candidate.source_run_ids[0] for c in regression_cases},
         )
 
         # 6. Run or gather baseline comparison
         base_agent = SupportAgent(config=base_cfg)
         base_suite_report = run_suite_evaluation(
             agent=base_agent,
-            cases=self.cases_list,
+            cases=regression_cases,
             db_path=self.db_path,
             config_role=CONFIG_ROLE_ORIGINAL,
         )

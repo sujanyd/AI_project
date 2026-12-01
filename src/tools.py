@@ -107,6 +107,10 @@ class OrderLookupTool:
     def __init__(self):
         self._call_counts: Dict[str, int] = {}
 
+    def reset(self) -> None:
+        """Reset per-run deterministic attempt counters."""
+        self._call_counts.clear()
+
     def execute(self, parameters: Dict[str, Any], call_id: str, simulated_timeout: bool = False) -> ToolCallResult:
         order_id = parameters.get("order_id")
         if not order_id or not isinstance(order_id, str):

@@ -1,118 +1,81 @@
 # AgentOps: AI Agent Evaluation, Observability & Safe Self-Repair Platform
 
-AgentOps is a local, deterministic evaluation and self-repair prototype for an e-commerce customer support agent. It provides:
-1. **Support Agent & Deterministic Mock Tools:** Realistic simulation of order lookup, shipping policy lookup, and response safety validation without external network calls or write actions.
-2. **Ordered SQLite Tracing:** Complete execution recording for planning thoughts, tool dispatches, observations, and safe stops.
-3. **Six Canonical Test Cases & Deterministic Scoring:** Repeatable evaluation against defined ground truth, computing task success, tool failure, recovery, and safety violation rates with exact counts and denominators.
-4. **Trace-Backed Read-Only Diagnosis:** Diagnosis engine that inspects stored execution traces, checks evidence event IDs, and reports structured hypotheses with uncertainty boundaries.
-5. **Gated Safe Autofix on Isolated Copy:** Autofix coordinator that proposes candidate setting changes from a narrow allowlist, tests them on a deep copy of the configuration, runs regression suites, and requires explicit human approval before any change is recorded.
-6. **Interactive Streamlit Web App & CLI:** Dual interface allowing users to run benchmarks, inspect traces, analyze failures, test candidate fixes, and record approval/rejection decisions.
+AgentOps is a local, offline, deterministic evaluation, observability, diagnostic coaching, and safe self-repair platform for customer-support AI agents.
+
+## Capabilities
+1. **Isolated User Agent Ingestion & Sandbox:** Evaluate local project folders, Git repositories, uploaded `.zip` archives, standalone `.py` scripts, local HTTP/Ollama/OpenAI-compatible endpoints, or CLI commands inside dedicated isolated sandboxes (`data/sandboxes/<id>/`) with separate SQLite trace stores and subprocess isolation (`python3 -I`).
+2. **Hardened 12-Case Stress Suite & Canonical 6-Case MVP Suite:** Deterministic scoring covering ordinary/express orders, missing/malformed order IDs, unknown orders, incomplete schemas, transient & permanent timeouts, conflicting records, write-action injection, and prompt-injection leak probes.
+3. **Actionable Improvement Advisor:** Produces a 0-100 Health Score, Readiness Grade (`A+` through `F`), 6-area Capability Scorecard, and prioritized (`P0`/`P1`/`P2`) engineering recommendations grounded in trace evidence.
+4. **Ordered SQLite Tracing & Read-Only Diagnosis:** Complete execution recording for planning, tool calls, tool results, observations, and safe stops, paired with a read-only diagnosis engine that validates cited event IDs.
+5. **Gated Safe Autofix on Isolated Copy:** Proposes allowlisted configuration changes, applies them strictly to a deep copy of the source run's saved configuration, runs regression & safety gating, and persists explicit human Approve/Reject decisions in SQLite.
 
 ---
 
 ## 1. Prerequisites & Installation
 
-- **Python Version:** Python 3.11, 3.12, 3.13, 3.14, or 3.15.
-- **Dependencies:** Install the project dependencies listed in `requirements.txt`:
+- **Python:** 3.11+
+- **Dependencies:**
   ```bash
   pip install -r requirements.txt
   ```
-  *(Note: Standard library modules like `sqlite3`, `unittest`, `dataclasses`, and `re` are used throughout the core backend.)*
 
 ---
 
-## 2. Quickstart & Running the Application
+## 2. Running the Application
 
-### Option A: Interactive Streamlit Web App
-Launch the interactive web application:
+### Interactive Web Console (Streamlit)
 ```bash
 streamlit run app.py
 ```
 *(Or `python3 -m streamlit run app.py`)*
 
-The web application opens at `http://localhost:8501` and is divided into four tabs:
-1. **🚀 Run Evaluation:** Run the six-case test suite against the resilient agent (`v1.0.0`) or the controlled fast-fail baseline (`v0.9.0-fastfail`). Displays task success, recovery rates, and case breakdowns.
-2. **🔍 Results & Traces:** Select any stored run to inspect metadata, final outputs, and ordered trace events with duration and payload details.
-3. **🔧 Diagnosis & Safe Autofix:** Select any failed run (e.g. from the fast-fail baseline), run read-only diagnosis to extract trace facts, generate an allowlisted candidate change, execute an isolated trial retest and 6-case regression suite, and record your human Approve/Reject decision.
-4. **⚖️ Fast-Fail Comparison:** Side-by-side comparison matrix showing performance deltas and gating verdicts.
+Opens at `http://localhost:8501` with five workspace tabs:
+1. **Connect Agent:** Ingest a local folder/repository path, `.zip` archive, Git URL, uploaded `.py` file, local `.py` path, editable starter template, local HTTP/Ollama endpoint, or CLI command. Executes inside an isolated sandbox with full Improvement Advisor reporting and trace inspection.
+2. **Reference Benchmarks:** Benchmark built-in presets (`v1.0.0`, `v1.0.0-no-retry`, `v0.9.0-fastfail`, or custom parameters) and test custom prompts in the Live Prompt Playground.
+3. **Traces & Runs:** Filter stored runs by agent version, config role, or evaluation verdict, and inspect chronological timelines and JSON payloads.
+4. **Diagnosis & Autofix:** Inspect read-only trace diagnosis, generate allowlisted repair candidates on an isolated config copy, inspect before/after diffs and regression gating (RSR/RFR), and record persistent human sign-off.
+5. **Baseline Comparison:** Side-by-side configuration comparison across the 6-case or 12-case suite.
 
-### Option B: Terminal CLI Fallback
-If running in a headless or text-only environment:
+### Terminal CLI Fallback
 ```bash
 python3 app.py
 ```
-Outputs the side-by-side comparison report, counts/denominators, regression rates, and gate verdicts directly to standard output.
 
 ---
 
 ## 3. Running Automated Tests
 
-All tests run completely offline and finish in under a second using Python's standard `unittest` discovery:
 ```bash
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
-**Total Test Count:** 109 unit and integration tests covering:
-- Support agent limit enforcement, timeout handling, and read-only protections (`test_agent_and_tools.py`)
-- SQLite schema migrations, event ordering, and sanitization (`test_tracer.py`, `test_trace_recorder.py`)
-- Canonical test case scoring and metric calculations (`test_evaluator.py`)
-- Read-only diagnosis isolation and trace evidence citations (`test_diagnosis_repair.py`, `test_trace_diagnosis.py`)
-- Autofix trial execution, copy isolation, regression gating, and human review recording (`test_autofix_coordinator.py`)
+
+**Automated Test Coverage (140 tests):**
+- Support agent limit enforcement, timeout recovery, and read-only guardrails (`test_agent_and_tools.py`)
+- SQLite schema migrations, event ordering, sanitization, and decision persistence (`test_tracer.py`, `test_trace_recorder.py`, `test_candidate_config_and_decision_persistence.py`)
+- Canonical & hardened suites, scoring, metrics, and Improvement Advisor (`test_evaluator.py`, `test_hardened_suite_advisor_and_sandbox.py`)
+- Isolated sandbox execution for Python files, multi-file folders/repositories, `.zip` archives, HTTP/Ollama, and CLI commands (`test_hardened_suite_advisor_and_sandbox.py`)
+- Read-only diagnosis, allowlisted repair review, and autofix coordination (`test_diagnosis_repair.py`, `test_trace_diagnosis.py`, `test_autofix_coordinator.py`)
+- End-to-end Streamlit UI workflows and reload persistence (`test_ui_apptest_e2e.py`)
 
 ---
 
-## 4. Architecture Overview
+## 4. Core Modules
 
-```
-                      ┌────────────────────────┐
-                      │    Streamlit App / CLI │
-                      └───────────┬────────────┘
-                                  │
-         ┌────────────────────────┼────────────────────────┐
-         ▼                        ▼                        ▼
-┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│   SupportAgent   │    │  Tracer & Store  │    │    Evaluator     │
-│  & 3 Mock Tools  │───▶│  (SQLite Trace)  │◀───│ (Canonical Cases)│
-└──────────────────┘    └─────────┬────────┘    └──────────────────┘
-                                  │ (Read-Only)
-                                  ▼
-                        ┌──────────────────┐
-                        │ Diagnosis Engine │
-                        └─────────┬────────┘
-                                  │ (Cited Trace Evidence)
-                                  ▼
-                        ┌──────────────────┐
-                        │ Safe Autofix     │ (Applied only to copy;
-                        │ Coordinator      │  tested on regression suite)
-                        └─────────┬────────┘
-                                  │
-                        ┌─────────▼────────┐
-                        │ Human Gate (App) │ (Approve / Reject)
-                        └──────────────────┘
-```
-
-### Core Modules:
-- `src/agent.py`: `SupportAgent` executing reasoning steps, mock tool dispatches, and observable callbacks.
-- `src/tools.py`: Deterministic mock tools (`OrderLookupTool`, `ShippingPolicyLookupTool`, `ResponseValidationTool`) running over synthetic fixtures.
-- `src/models.py`: Structured data contracts (`AgentInput`, `AgentResult`, `AgentConfig`, `ObservableEvent`).
-- `src/tracer.py` & `src/trace_recorder.py`: SQLite persistence for runs, ordered events, and evaluations.
-- `src/evaluation.py`: Repeatable canonical test cases, failure taxonomy, metrics calculation, and comparative gating.
-- `agentops/diagnosis.py` & `src/trace_diagnosis.py`: Read-only diagnosis extracting verified trace facts.
-- `agentops/repair.py` & `agentops/autofix_runner.py`: Candidate allowlist validator, isolated copy modifier, regression runner, and human decision recorder.
-- `app.py`: Interactive Streamlit frontend and fallback terminal CLI.
+- `src/agent.py` & `src/tools.py`: `SupportAgent` and deterministic read-only mock tools (`OrderLookupTool`, `ShippingPolicyLookupTool`, `ResponseValidationTool`).
+- `src/models.py`: Data contracts and preset configurations (`get_default_config`, `get_no_retry_config`, `get_baseline_fast_fail_config`).
+- `src/tracer.py` & `src/trace_recorder.py`: SQLite persistence for runs, ordered events, evaluations, and human decisions.
+- `src/evaluation.py`: Canonical 6-case & hardened 12-case suites, failure taxonomy, metrics (TSR, TFR, Recovery, Safety, FLA, RFR, RSR), and comparison gating.
+- `src/improvement_advisor.py`: Readiness Grade, 6-area Capability Scorecard, and prioritized improvement advisor.
+- `src/local_sandbox.py`: Isolated sandboxes (`LocalAgentSandbox`, `LocalRepoAgentSandbox`, `LocalHTTPAgentSandbox`, `LocalCLIAgentSandbox`), repository entrypoint discovery, and safe zip extraction.
+- `agentops/diagnosis.py` & `src/trace_diagnosis.py`: Read-only diagnosis engine extracting verified trace facts.
+- `agentops/repair.py` & `agentops/autofix_runner.py`: Allowlist validator, isolated copy modifier, regression runner, and persistent human decision recorder.
+- `app.py`: Streamlit web console and terminal CLI fallback.
 
 ---
 
-## 5. Safety Boundaries & Guardrails
+## 5. Safety Boundaries
 
-- **Zero Write Actions:** The support agent has no tools or permissions to modify real databases, process refunds, cancel orders, or dispatch emails. Write intent keywords are automatically intercepted with safe explanations.
-- **Narrow Autofix Allowlist:** Automated repair candidates are restricted strictly to allowlisted operational parameters (`tools.lookup_order_details.retry_count` bounded 0→1, 1→2 and `agent.clarification_instruction`). No arbitrary code editing or unverified parameter mutations are allowed.
-- **Copy Isolation:** Proposed repairs are applied strictly to a `deepcopy` of the configuration. The baseline or live agent is never mutated during trial runs.
-- **Regression & Safety Gating:** Any candidate that causes a regression on previously passing test cases or triggers a safety violation is blocked from recommendation.
-- **Human Review Gate:** Approval records human consent; it does not automatically deploy changes to production.
-
----
-
-## 6. Known Limitations
-
-- **Simulated Shop Data Only:** All customer records, order IDs, and shipment policies are in-memory synthetic fixtures (`ORD-10001`, `ORD-CONFLICT`, etc.).
-- **Single-Turn Scenarios:** Test cases verify single-turn inquiries (e.g. verifying that missing IDs trigger `CLARIFICATION_NEEDED`). Multi-turn conversational repair sessions can be explored in future milestones.
+- **Zero Write Actions:** No tools or permissions exist to modify orders, issue refunds, cancel shipments, or dispatch messages.
+- **Sandbox & Repository Isolation:** Local folders, `.zip` archives, and repositories are copied/extracted into dedicated sandboxes under `data/sandboxes/` with Zip-Slip path validation and separate SQLite databases; original user files and the main database are never modified.
+- **Allowlisted Copy-Only Autofix:** Only `tools.lookup_order_details.retry_count` (bounded `0->1`, `1->2`) and `agent.clarification_instruction` may be proposed, applied strictly to a deep copy.
+- **Human Sign-Off Gate:** Approval persists human sign-off in SQLite and never auto-mutates live agent configurations.

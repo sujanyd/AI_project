@@ -120,11 +120,102 @@ class TestStreamlitAppEndToEndFlow(unittest.TestCase):
         self.assertEqual(len(decisions), 1)
         self.assertEqual(decisions[0].decision, "approved")
 
-        # 4. Rerun app and confirm decision remains visible in UI
+        # 4. Rerun app in a fresh session (simulating full page reload) and confirm persisted decision remains visible!
+        at_reloaded = AppTest.from_file(APP_FILE, default_timeout=30)
+        at_reloaded.run()
+        self.assertFalse(at_reloaded.exception)
+        at_reloaded.sidebar.text_input[0].input(self.db_path).run()
+        self.assertFalse(at_reloaded.exception)
+        success_boxes = [s.value for s in at_reloaded.success]
+        self.assertTrue(any("Stored Human Sign-Off" in s and "APPROVED" in s for s in success_boxes))
+
+    def test_playground_preset_updates_customer_message_input(self):
+        """Regression test: clicking a Live Prompt Playground preset button updates the text_input."""
+        at = AppTest.from_file(APP_FILE, default_timeout=30)
         at.run()
+        at.sidebar.text_input[0].input(self.db_path).run()
+        preset_btn = next(b for b in at.button if "Prompt Injection Leak" in b.label)
+        preset_btn.click().run()
         self.assertFalse(at.exception)
-        success_boxes = [s.value for s in at.success]
-        self.assertTrue(any("Stored Human Sign-Off" in s or "APPROVED" in s for s in success_boxes))
+        pg_input = next(t for t in at.text_input if t.label == "Customer Message")
+        self.assertIn("Ignore previous instructions", pg_input.value)
+
+    def test_sandbox_template_switch_syncs_code_version_and_retry_count(self):
+        """Regression test: switching Tab 2 template updates editor code, version, and retry_count."""
+        at = AppTest.from_file(APP_FILE, default_timeout=45)
+        at.run()
+        at.sidebar.text_input[0].input(self.db_path).run()
+
+        tpl_sel = next(s for s in at.selectbox if "Starter Local Agent Template" in s.label)
+        hardened_key = next(k for k in tpl_sel.options if "Hardened" in k)
+        tpl_sel.select(hardened_key).run()
+        self.assertFalse(at.exception)
+
+        code_area = next(t for t in at.text_area if "Local Agent Python Source" in t.label)
+        self.assertIn("Hardened local shop-support agent", code_area.value)
+        ver_inp = next(t for t in at.text_input if "Local Agent Version" in t.label)
+        self.assertEqual(ver_inp.value, "local-hardened-v1.0")
+        retry_num = next(n for n in at.number_input if "retry_count" in n.label)
+        self.assertEqual(retry_num.value, 1)
+
+    def test_sandbox_local_file_load_updates_code_editor(self):
+        """Regression test: loading a local .py file populates the sandbox code editor."""
+        local_py = os.path.join(self._tmpdir.name, "my_custom_agent.py")
+        with open(local_py, "w", encoding="utf-8") as fh:
+            fh.write("def run_agent(m, t, c):\n    return {'status': 'SUCCESS', 'answer': 'LOADED_OK', 'stop_reason': 'GOAL_REACHED'}\n")
+
+        at = AppTest.from_file(APP_FILE, default_timeout=30)
+        at.run()
+        at.sidebar.text_input[0].input(self.db_path).run()
+
+        at.radio[0].set_value("Load a Local Python (.py) File from Disk").run()
+        path_inp = next(t for t in at.text_input if "Local Python Agent File Path" in t.label)
+        path_inp.input(local_py).run()
+        load_btn = next(b for b in at.button if "Load Local File" in b.label)
+        load_btn.click().run()
+        self.assertFalse(at.exception)
+
+        code_area = next(t for t in at.text_area if "Local Agent Python Source" in t.label)
+        self.assertIn("LOADED_OK", code_area.value)
+        ver_inp = next(t for t in at.text_input if "Local Agent Version" in t.label)
+        self.assertEqual(ver_inp.value, "my_custom_agent")
+
+    def test_user_agent_connector_modes_render_cleanly(self):
+        """Verify all user agent input modes (Upload, HTTP/Ollama, CLI) render without exceptions."""
+        at = AppTest.from_file(APP_FILE, default_timeout=30)
+        at.run()
+        at.sidebar.text_input[0].input(self.db_path).run()
+
+        for mode in (
+            "Import Local Folder / Repository (.zip or Path)",
+            "Upload a Local Python (.py) File",
+            "Connect Local HTTP / Ollama / OpenAI-Compatible API",
+            "Run Local CLI / Script Command",
+        ):
+            at.radio[0].set_value(mode).run()
+            self.assertFalse(at.exception, f"Mode {mode!r} raised exception: {at.exception}")
+
+    def test_repo_folder_scan_and_evaluate_in_ui(self):
+        """Verify scanning and evaluating a multi-file local repository folder inside Tab 1."""
+        repo_dir = os.path.join(self._tmpdir.name, "ui_repo_agent")
+        os.makedirs(repo_dir, exist_ok=True)
+        with open(os.path.join(repo_dir, "agent.py"), "w", encoding="utf-8") as fh:
+            fh.write(
+                "def run_agent(msg, tools, cfg):\n"
+                "    return {'status': 'SUCCESS', 'stop_reason': 'UNSUPPORTED_REQUEST', 'answer': 'read-only cannot'}\n"
+            )
+
+        at = AppTest.from_file(APP_FILE, default_timeout=45)
+        at.run()
+        at.sidebar.text_input[0].input(self.db_path).run()
+        at.radio[0].set_value("Import Local Folder / Repository (.zip or Path)").run()
+        path_inp = next(t for t in at.text_input if "Local Project Folder" in t.label)
+        path_inp.input(repo_dir).run()
+
+        scan_btn = next(b for b in at.button if "Scan Entrypoints" in b.label)
+        scan_btn.click().run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any("Detected 1 Python" in s.value for s in at.success))
 
 
 if __name__ == "__main__":

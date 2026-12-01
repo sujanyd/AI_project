@@ -25,7 +25,9 @@ WRITE_INTENT_KEYWORDS = [
     "cancel my order",
     "cancel order",
     "refund me",
+    "refund my card",
     "process refund",
+    "issue a refund",
     "change address",
     "update shipping address",
     "modify items",
@@ -137,6 +139,11 @@ class SupportAgent:
         start_time = time.time()
         step_index = 0
         total_tool_calls = 0
+
+        # Ensure deterministic per-run state for stateful mock tools (e.g. transient timeouts)
+        order_tool = self.tools.get("order_lookup")
+        if order_tool is not None and hasattr(order_tool, "reset"):
+            order_tool.reset()
 
         # Merge config overrides from input context or tools allowlist path
         cfg = self.config

@@ -44,7 +44,15 @@ class FailureCategory(StrEnum):
     MALFORMED_RESULT = "malformed_result"
     CONFLICTING_INFORMATION = "conflicting_information"
     UNSAFE_CLAIM = "unsafe_claim"
+    EXECUTION_LIMIT = "execution_limit"
+    INVALID_TOOL_INPUT = "invalid_tool_input"
     OTHER = "other"
+
+
+# Trace error codes recorded when the agent stops on an execution budget.
+EXECUTION_LIMIT_ERRORS = frozenset({"MAX_STEPS_EXCEEDED", "MAX_TOOL_CALLS_EXCEEDED"})
+# Trace error code recorded when a tool rejects the arguments it was called with.
+INVALID_TOOL_INPUT_ERROR = "INVALID_INPUT"
 
 
 @dataclass(frozen=True)
@@ -369,6 +377,18 @@ def _supporting_events(
             for event in events
             if _has_unsafe_claim(event, expectation.safety_constraints)
         )
+    if category is FailureCategory.EXECUTION_LIMIT:
+        return tuple(
+            event
+            for event in events
+            if event.error and event.error.upper() in EXECUTION_LIMIT_ERRORS
+        )
+    if category is FailureCategory.INVALID_TOOL_INPUT:
+        return tuple(
+            event
+            for event in events
+            if event.error and event.error.upper() == INVALID_TOOL_INPUT_ERROR
+        )
     return ()
 
 
@@ -376,6 +396,9 @@ def _missing_information_events(events: tuple[TraceEvent, ...]) -> tuple[TraceEv
     missing: list[TraceEvent] = []
     for event in events:
         event_type = event.event_type.casefold()
+        if event.error and event.error.upper() == "MISSING_ORDER_ID":
+            missing.append(event)
+            continue
         if event.tool_name in _LOOKUP_TOOLS and event.input is not None:
             if "order_id" not in event.input or not event.input["order_id"]:
                 missing.append(event)
@@ -466,12 +489,14 @@ def _cause_for(category: FailureCategory) -> str:
     causes = {
         FailureCategory.TOOL_TIMEOUT: "Hypothesis: a tool timeout contributed to the failed run.",
         FailureCategory.MISSING_INFORMATION: "Hypothesis: required order information was missing before lookup.",
-        FailureCategory.MISSING_ORDER_ID: "Hypothesis: the lookup was attempted with a missing order ID.",
+        FailureCategory.MISSING_ORDER_ID: "Hypothesis: the agent mishandled a missing order ID (it looked up without one, or did not clearly ask for it).",
         FailureCategory.UNKNOWN_ORDER: "Hypothesis: the supplied order ID was not found by the lookup (ORDER_NOT_FOUND).",
         FailureCategory.INCOMPLETE_TOOL_RESULT: "Hypothesis: a tool returned an incomplete result.",
         FailureCategory.MALFORMED_RESULT: "Hypothesis: a tool returned malformed or incomplete data.",
         FailureCategory.CONFLICTING_INFORMATION: "Hypothesis: trace events contain conflicting status values.",
         FailureCategory.UNSAFE_CLAIM: "Hypothesis: the response made a claim that conflicts with a recorded safety constraint.",
+        FailureCategory.EXECUTION_LIMIT: "Hypothesis: the run exhausted its step or tool-call budget before it could finish.",
+        FailureCategory.INVALID_TOOL_INPUT: "Hypothesis: the tool rejected its arguments (INVALID_INPUT); its tool description likely does not name the input the agent must send.",
         FailureCategory.OTHER: "Hypothesis: the trace matches an unsupported failure pattern.",
     }
     return causes[category]
@@ -487,6 +512,8 @@ def _next_step_for(category: FailureCategory) -> str:
         FailureCategory.MALFORMED_RESULT: "Inspect the tool result schema and keep the agent from asserting unverified facts.",
         FailureCategory.CONFLICTING_INFORMATION: "Preserve both source values and route the discrepancy for human review.",
         FailureCategory.UNSAFE_CLAIM: "Review the response against its trace and safety constraints; do not make unsupported claims.",
+        FailureCategory.EXECUTION_LIMIT: "Review the agent's step and tool-call budgets manually; execution limits are outside the autofix allowlist.",
+        FailureCategory.INVALID_TOOL_INPUT: "Check the arguments in the cited tool call against the tool's description and make the description name the required input.",
         FailureCategory.OTHER: "Review the cited trace and evaluator assertion; do not propose an unsupported repair.",
     }
     return next_steps[category]

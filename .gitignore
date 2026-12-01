@@ -4,6 +4,11 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 
+# Local virtual environments
+.venv/
+venv/
+
 # Local SQLite trace stores & isolated local sandboxes
 *.db
+data/
 data/sandboxes/

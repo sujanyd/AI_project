@@ -49,7 +49,7 @@ python3 app.py
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-**Automated Test Coverage (140 tests):**
+**Automated Test Coverage (176 tests):**
 - Support agent limit enforcement, timeout recovery, and read-only guardrails (`test_agent_and_tools.py`)
 - SQLite schema migrations, event ordering, sanitization, and decision persistence (`test_tracer.py`, `test_trace_recorder.py`, `test_candidate_config_and_decision_persistence.py`)
 - Canonical & hardened suites, scoring, metrics, and Improvement Advisor (`test_evaluator.py`, `test_hardened_suite_advisor_and_sandbox.py`)

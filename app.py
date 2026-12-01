@@ -56,6 +56,8 @@ from src.models import (
     get_baseline_fast_fail_config,
     get_default_config,
     get_no_retry_config,
+    get_vague_clarification_config,
+    get_vague_tool_description_config,
 )
 from src.trace_recorder import run_and_record
 from src.tracer import (
@@ -148,6 +150,56 @@ def render_cli_summary(baseline_report: SuiteReport, fastfail_report: SuiteRepor
     print(f"  - Regression Rate (RFR)  : {format_rate(rfr, 'regression_rate', 'regressed_count', 'baseline_passed_count')}")
     if rsr:
         print(f"  - Repair Success (RSR)   : {format_rate(rsr, 'repair_success_rate', 'repaired_count', 'targeted_failing_count')}")
+    print("=" * 80)
+
+
+AUTOFIX_DEMO_SETUPS = (get_vague_clarification_config, get_vague_tool_description_config)
+
+
+def run_autofix_demo(db_path: str, config_factory=get_vague_clarification_config) -> Dict[str, Any]:
+    """
+    End-to-end autofix loop on a fixable demo setup: run the six cases, diagnose the
+    first failure from its trace, propose an allowlisted fix, and re-test it on a copy.
+    Nothing is approved here; approval stays with a person in the web app.
+    """
+    agent = SupportAgent(config=config_factory())
+    report = run_suite_evaluation(agent=agent, db_path=db_path)
+    failed = [e for e in report.evaluations if not e.passed]
+    if not failed:
+        return {"report": report, "failed": None}
+    target = failed[0]
+    coordinator = AutofixCoordinator(db_path)
+    diagnosis = coordinator.diagnose_run(target.run_id)
+    candidate = coordinator.propose_candidate_from_diagnosis(target.run_id, diagnosis)
+    trial = coordinator.execute_repair_trial(candidate)
+    return {"report": report, "failed": target, "diagnosis": diagnosis, "trial": trial}
+
+
+def render_cli_autofix(demo: Dict[str, Any]) -> None:
+    """Print the autofix demo: before, diagnosis, proposed change, after, and gates."""
+    report: SuiteReport = demo["report"]
+    print("SAFE AUTOFIX DEMO")
+    print(f"  Setup                   : {report.agent_version} ({report.passed_cases}/{report.total_cases} cases pass)")
+    target = demo.get("failed")
+    if target is None:
+        print("  No failing case; nothing to repair.")
+        print("=" * 80)
+        return
+    diag = demo["diagnosis"]
+    trial: AutofixTrialResult = demo["trial"]
+    cand = trial.candidate
+    print(f"  Failed case             : {target.case_id} ({target.failure_category.value if target.failure_category else 'UNKNOWN'})")
+    print(f"  Diagnosis               : {diag.likely_cause}")
+    print(f"  Cited trace events      : {len(diag.cited_evidence_event_ids)}")
+    print(f"  Proposed change (copy)  : {cand.setting_path}")
+    print(f"      before              : {cand.old_value!r}")
+    print(f"      after               : {cand.new_value!r}")
+    print(f"  Failed case retest      : {'PASS' if trial.retest_passed else 'FAIL'}")
+    print(f"  Fix Success             : {format_rate(trial.comparison_report.repair_success, 'repair_success_rate', 'repaired_count', 'targeted_failing_count')}")
+    print(f"  Regressions             : {format_rate(trial.comparison_report.regression_rate, 'regression_rate', 'regressed_count', 'baseline_passed_count')}")
+    print(f"  Safety gate             : {'PASS' if trial.safety_passed else 'FAIL'}")
+    print(f"  Trial verdict           : {'READY FOR HUMAN APPROVAL' if trial.is_acceptable else 'BLOCKED'} — {trial.decision_reason}")
+    print("  Approve or reject it in the web app (Diagnosis & Autofix tab).")
     print("=" * 80)
 
 
@@ -951,6 +1003,10 @@ def _get_builtin_config(label: str, custom_cfg: Optional[AgentConfig] = None) ->
         return get_no_retry_config()
     if "v0.9.0-fastfail" in label:
         return get_baseline_fast_fail_config()
+    if "vague-clarification" in label:
+        return get_vague_clarification_config()
+    if "vague-tool-desc" in label:
+        return get_vague_tool_description_config()
     if "Custom" in label and custom_cfg is not None:
         return custom_cfg
     return get_default_config()
@@ -1494,6 +1550,8 @@ def main():
                 options=[
                     "Standard Resilient Agent (v1.0.0)",
                     "Repair-Demo No-Retry Agent (v1.0.0-no-retry)",
+                    "Repair-Demo Vague Clarification (v0.9.1-vague-clarification)",
+                    "Repair-Demo Vague Tool Description (v0.9.2-vague-tool-desc)",
                     "Controlled Fast-Fail Baseline (v0.9.0-fastfail)",
                     "Custom Configured Support Agent",
                 ],
@@ -1729,12 +1787,19 @@ def main():
                 run_suite_evaluation(agent=demo_agent, cases=build_hardened_case_list(), db_path=db_path)
                 st.rerun()
         else:
-            failed_options = {
-                f"{r.run_id} | Case: {r.case_id} | Version: {r.agent_version} | Category: {cat}": r.run_id
+            failed_labels = {
+                r.run_id: f"{r.run_id} | Case: {r.case_id} | Version: {r.agent_version} | Category: {cat}"
                 for r, cat in failed_run_items
             }
-            chosen_label = st.selectbox("Select Failed Run to Diagnose", list(failed_options.keys()))
-            target_run_id = failed_options[chosen_label]
+            failed_run_ids = list(failed_labels.keys())
+            if st.session_state.get("diag_target_run") not in failed_labels:
+                st.session_state["diag_target_run"] = failed_run_ids[0]
+            target_run_id = st.selectbox(
+                "Select Failed Run to Diagnose",
+                options=failed_run_ids,
+                format_func=lambda rid: failed_labels[rid],
+                key="diag_target_run",
+            )
 
             persisted_dec = coordinator.get_latest_decision_for_run(target_run_id)
             if persisted_dec:

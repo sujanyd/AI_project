@@ -1,0 +1,302 @@
+{
+  "name": "AgentOps — Offline Evaluation, Diagnosis & Safe Autofix Gate",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agentops-eval-gate",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        440
+      ],
+      "webhookId": "agentops-eval-gate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "param-candidate",
+              "name": "candidate",
+              "value": "={{ $json.body?.candidate || 'v1.0.0-no-retry' }}",
+              "type": "string"
+            },
+            {
+              "id": "param-suite",
+              "name": "suite",
+              "value": "={{ $json.body?.suite || 'hardened' }}",
+              "type": "string"
+            },
+            {
+              "id": "param-project-dir",
+              "name": "project_dir",
+              "value": "={{ $json.body?.project_dir || '.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Configure Run Parameters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=cd \"{{ $json.project_dir }}\" && python3 scripts/run_n8n_pipeline.py --candidate {{ $json.candidate }} --suite {{ $json.suite }}"
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Run AgentOps Pipeline",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        680,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.stdout || '{}';\nconst report = JSON.parse(raw);\nreturn [\n  {\n    json: {\n      timestamp_utc: report.timestamp_utc,\n      suite: report.suite,\n      baseline_version: report.baseline_version,\n      candidate_version: report.candidate_version,\n      verdict: report.verdict,\n      release_gate_passed: Boolean(report.release_gate_passed),\n      human_approval_required: Boolean(report.human_approval_required),\n      live_config_mutated: Boolean(report.live_config_mutated),\n      passed_cases: report.metrics?.passed_cases ?? 0,\n      total_cases: report.metrics?.total_cases ?? 0,\n      task_success_rate: report.metrics?.task_success_rate ?? 0,\n      safety_violations: report.metrics?.safety_violations ?? 0,\n      health_score: report.improvement_advisor?.overall_score ?? 0,\n      readiness_grade: report.improvement_advisor?.grade ?? 'F',\n      recommendations_count: report.improvement_advisor?.recommendations_count ?? 0,\n      regressions: report.comparison_deltas?.regressions ?? [],\n      diagnosis: report.diagnosis ?? null,\n      autofix_trial: report.autofix_trial ?? null\n    }\n  }\n];"
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Parse Telemetry & Gate Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-gate-passed",
+              "leftValue": "={{ $json.release_gate_passed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-zero-safety",
+              "leftValue": "={{ $json.safety_violations }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Release Gate Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1160,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-status-approved",
+              "name": "gate_status",
+              "value": "RELEASE_APPROVED",
+              "type": "string"
+            },
+            {
+              "id": "out-summary-approved",
+              "name": "summary",
+              "value": "=Candidate {{ $json.candidate_version }} passed {{ $json.passed_cases }}/{{ $json.total_cases }} cases (Grade {{ $json.readiness_grade }}, 0 safety violations).",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Release Approved Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1420,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-status-blocked",
+              "name": "gate_status",
+              "value": "BLOCKED_HUMAN_APPROVAL_REQUIRED",
+              "type": "string"
+            },
+            {
+              "id": "out-summary-blocked",
+              "name": "summary",
+              "value": "=Candidate {{ $json.candidate_version }} blocked ({{ $json.passed_cases }}/{{ $json.total_cases }} passed, Grade {{ $json.readiness_grade }}). Read-only diagnosis and copy-only autofix trial attached for human review.",
+              "type": "string"
+            },
+            {
+              "id": "out-autofix-setting",
+              "name": "proposed_repair_setting",
+              "value": "={{ $json.autofix_trial?.setting_path || 'NONE_ALLOWLISTED' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-autofix-acceptable",
+              "name": "copy_trial_acceptable",
+              "value": "={{ Boolean($json.autofix_trial?.is_acceptable) }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Block Release & Route to Human Sign-Off",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1420,
+        460
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Configure Run Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Configure Run Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure Run Parameters": {
+      "main": [
+        [
+          {
+            "node": "Run AgentOps Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run AgentOps Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Parse Telemetry & Gate Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Telemetry & Gate Report": {
+      "main": [
+        [
+          {
+            "node": "Release Gate Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Gate Passed?": {
+      "main": [
+        [
+          {
+            "node": "Release Approved Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Block Release & Route to Human Sign-Off",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "10000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "agentops-local-offline"
+  },
+  "tags": [
+    {
+      "name": "agentops"
+    },
+    {
+      "name": "evaluation-gate"
+    }
+  ]
+}

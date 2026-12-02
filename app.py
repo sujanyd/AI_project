@@ -1,9 +1,11 @@
 """
-AgentOps — Editorial Monochrome Evaluation, Observability & Safe Self-Repair Console.
+AgentOps — Minimal Monochrome AI Agent Evaluation, Observability & Safe Self-Repair Platform.
 
-High-contrast chalk-white (#F4F4F0) and jet-black (#0A0A0A) Swiss editorial & motorsport-telemetry
-inspired UX. Zero emojis, zero sci-fi clichés, kinetic typography, tactile print geometry, and
-bespoke vector contour/stencil assets.
+Clean, high-contrast black-and-white studio interface built for clarity, breathing room,
+and precision engineering. Supports user-provided local agents (repositories, folders,
+.zip archives, Python scripts, local HTTP/Ollama endpoints, CLI commands) inside separate
+isolated local sandboxes, alongside reference benchmarks, ordered SQLite tracing,
+read-only diagnosis, and human-gated copy-only autofix.
 
 Run with:
     streamlit run app.py
@@ -12,6 +14,7 @@ Or test directly in terminal:
 """
 
 import base64
+from html import escape
 import os
 import shutil
 import sys
@@ -90,7 +93,7 @@ def _svg_data_uri(filename: str) -> str:
 
 
 def _clean_html(markup: str) -> str:
-    """Strip leading indentation from every line so Markdown never turns HTML into a code block."""
+    """Strip leading indentation so Markdown never turns HTML into a code block."""
     return "\n".join(line.lstrip() for line in markup.strip().splitlines())
 
 
@@ -212,423 +215,389 @@ def is_streamlit_running() -> bool:
         return False
 
 
-# ── Lando-Inspired Kinetic Editorial Monochrome CSS ──────────────────────────
+# ── Ultra-Clean Monochrome Studio CSS (Vercel / Linear / Dieter Rams Restraint) ─
 
-_EDITORIAL_CSS = """
+_STUDIO_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-    --ln-chalk: #F4F4F0;
-    --ln-paper: #FFFFFF;
-    --ln-stone: #EAEAE3;
-    --ln-ink: #0A0A0A;
-    --ln-muted: #575752;
-    --ln-line: #0A0A0A;
+    --bg: #FAFAFA;
+    --surface: #FFFFFF;
+    --surface-muted: #F4F4F5;
+    --ink: #0A0A0A;
+    --ink-2: #3F3F46;
+    --muted: #71717A;
+    --line: #E4E4E7;
+    --line-strong: #D4D4D8;
+    --radius: 10px;
 }
 
 html, body, [data-testid="stAppViewContainer"], .stApp {
-    background-color: #F4F4F0 !important;
-    color: #0A0A0A !important;
-    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    background-color: var(--bg) !important;
+    color: var(--ink) !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    -webkit-font-smoothing: antialiased;
 }
 
 [data-testid="stHeader"] {
-    background: rgba(244, 244, 240, 0.92) !important;
-    border-bottom: 1.5px solid #0A0A0A !important;
+    background: rgba(250, 250, 250, 0.88) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+}
+[data-testid="stDecoration"],
+[data-testid="stHeaderActionElements"] {
+    display: none !important;
 }
 
 [data-testid="stSidebar"] {
-    background-color: #EAEAE3 !important;
-    border-right: 1.5px solid #0A0A0A !important;
+    background-color: #FFFFFF !important;
+    border-right: 1px solid var(--line) !important;
 }
 
 .block-container {
-    padding-top: 1.15rem !important;
-    padding-bottom: 3rem !important;
-    max-width: 1380px !important;
+    padding-top: 2.1rem !important;
+    padding-bottom: 4rem !important;
+    max-width: 1200px !important;
 }
 
-/* Compact Editorial Masthead Title (keeps hero + tabs above the fold) */
+/* Clean, Calm Typographic Hierarchy */
 h1 {
-    font-family: 'Anton', Impact, sans-serif !important;
-    font-size: 1.55rem !important;
-    line-height: 1.0 !important;
-    letter-spacing: 0.06em !important;
-    text-transform: uppercase !important;
-    color: #0A0A0A !important;
-    margin-top: 0 !important;
-    margin-bottom: 0.45rem !important;
-    padding-top: 0 !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 1.75rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.035em !important;
+    line-height: 1.15 !important;
+    color: var(--ink) !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 h2, h3 {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.03em !important;
-    color: #0A0A0A !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.025em !important;
+    color: var(--ink) !important;
 }
 h4, h5 {
-    font-family: 'Space Mono', ui-monospace, monospace !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.06em !important;
-    font-size: 0.88rem !important;
-    color: #0A0A0A !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 600 !important;
+    font-size: 0.95rem !important;
+    letter-spacing: -0.015em !important;
+    color: var(--ink) !important;
+}
+p, li {
+    color: var(--ink-2);
+    line-height: 1.58;
 }
 
-/* Kinetic Ticker Marquee Strip (Lando signature tape) */
-@keyframes ln-marquee {
-    0% { transform: translateX(0%); }
-    100% { transform: translateX(-50%); }
-}
-.ln-ticker-wrap {
-    width: 100%;
-    overflow: hidden;
-    background: #0A0A0A;
-    color: #F4F4F0;
-    border: 1.5px solid #0A0A0A;
-    padding: 0.48rem 0;
-    margin-bottom: 1rem;
-}
-.ln-ticker-track {
-    display: flex;
-    width: max-content;
-    animation: ln-marquee 28s linear infinite;
-}
-.ln-ticker-wrap:hover .ln-ticker-track {
-    animation-play-state: paused;
-}
-.ln-ticker-item {
-    font-family: 'Space Mono', ui-monospace, monospace;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    padding-right: 2.5rem;
-    white-space: nowrap;
-}
-
-/* Editorial Poster Hero Frame */
-.ln-hero {
+/* Compact Studio Masthead Banner */
+.ao-masthead {
     position: relative;
-    display: grid;
-    grid-template-columns: 1.65fr 1fr;
-    border: 2px solid #0A0A0A;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding: 1.25rem 1.5rem;
+    margin-top: 0.5rem;
+    margin-bottom: 1.35rem;
     background-color: #FFFFFF;
     background-size: cover;
-    background-position: center;
-    box-shadow: 6px 6px 0px #0A0A0A;
-    margin-bottom: 1.35rem;
+    background-position: right center;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
     overflow: hidden;
 }
-@media (max-width: 900px) {
-    .ln-hero { grid-template-columns: 1fr; }
-}
-.ln-hero-left {
-    padding: 1.65rem 1.85rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 0.9rem;
-}
-.ln-hero-top {
+.ao-masthead-left {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
+    gap: 1rem;
+    position: relative;
+    z-index: 1;
 }
-.ln-hero-kicker {
-    font-family: 'Space Mono', monospace;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #575752;
+.ao-logo-img {
+    width: 44px;
+    height: auto;
+    display: block;
+    flex-shrink: 0;
 }
-.ln-poster-display {
-    font-family: 'Anton', Impact, sans-serif;
-    font-size: 3.1rem;
-    line-height: 0.92;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-    color: #0A0A0A;
-    margin: 0.15rem 0 0 0;
-}
-.ln-hero-desc {
-    font-size: 0.95rem;
-    line-height: 1.5;
-    color: #262624;
-    max-width: 620px;
+.ao-masthead-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
     margin: 0;
 }
-.ln-hero-right {
-    background: #0A0A0A;
-    color: #F4F4F0;
-    padding: 1.5rem 1.6rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    border-left: 2px solid #0A0A0A;
+.ao-masthead-sub {
+    font-size: 0.87rem;
+    color: var(--muted);
+    margin: 0.2rem 0 0 0;
+    max-width: 600px;
 }
-.ln-pit-title {
-    font-family: 'Space Mono', monospace;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: #9E9E96;
-    margin-bottom: 0.75rem;
-}
-.ln-pit-row {
+.ao-meta-strip {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 0.48rem 0;
-    border-bottom: 1px solid rgba(244, 244, 240, 0.18);
-    font-family: 'Space Mono', monospace;
-    font-size: 0.76rem;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 1;
 }
-.ln-pit-row:last-child { border-bottom: none; }
-.ln-pit-key { color: #A8A8A0; text-transform: uppercase; }
-.ln-pit-val { color: #F4F4F0; font-weight: 700; }
 
-/* Editorial Stamps / Pills */
-.ln-stamp {
-    display: inline-block;
-    padding: 0.18rem 0.6rem;
-    font-family: 'Space Mono', ui-monospace, monospace;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+/* Minimal Monochrome Chips */
+.ao-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
     border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
 }
-.stamp-solid { background: #0A0A0A; color: #F4F4F0; border: 1.5px solid #0A0A0A; }
-.stamp-outline { background: #FFFFFF; color: #0A0A0A; border: 1.5px solid #0A0A0A; }
-.stamp-hazard {
-    background: repeating-linear-gradient(
-        -45deg,
-        #0A0A0A,
-        #0A0A0A 5px,
-        #262626 5px,
-        #262626 10px
-    );
-    color: #F4F4F0;
-    border: 1.5px solid #0A0A0A;
+.chip-dark {
+    background: #0A0A0A;
+    color: #FFFFFF;
+    border: 1px solid #0A0A0A;
 }
-.stamp-inv { background: #F4F4F0; color: #0A0A0A; border: 1.5px solid #F4F4F0; }
-
-/* Giant Editorial Readiness Poster Block */
-.ln-grade-poster {
-    display: grid;
-    grid-template-columns: 240px 1fr;
-    border: 2px solid #0A0A0A;
-    box-shadow: 5px 5px 0px #0A0A0A;
-    margin-bottom: 1.15rem;
+.chip-light {
     background: #FFFFFF;
+    color: #0A0A0A;
+    border: 1px solid var(--line-strong);
+}
+.chip-soft {
+    background: #F4F4F5;
+    color: #3F3F46;
+    border: 1px solid var(--line);
+}
+.chip-alert {
+    background: #18181B;
+    color: #FFFFFF;
+    border: 1px solid #0A0A0A;
+    font-weight: 600;
+}
+
+/* Clean Readiness Summary Card */
+.ao-grade-card {
+    display: grid;
+    grid-template-columns: 196px 1fr;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    margin-bottom: 1.15rem;
 }
 @media (max-width: 768px) {
-    .ln-grade-poster { grid-template-columns: 1fr; }
+    .ao-grade-card { grid-template-columns: 1fr; }
 }
-.ln-grade-slab {
+.ao-grade-left {
     background: #0A0A0A;
-    color: #F4F4F0;
-    padding: 1.35rem 1.5rem;
+    color: #FFFFFF;
+    padding: 1.35rem 1.45rem;
     display: flex;
     flex-direction: column;
     justify-content: center;
 }
-.ln-grade-num {
-    font-family: 'Anton', Impact, sans-serif;
-    font-size: 4.3rem;
-    line-height: 0.92;
-    letter-spacing: 0.02em;
-    color: #F4F4F0;
-    margin: 0.25rem 0;
+.ao-grade-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #A1A1AA;
 }
-.ln-grade-sub {
-    font-family: 'Space Mono', monospace;
-    font-size: 0.8rem;
+.ao-grade-value {
+    font-size: 2.95rem;
     font-weight: 700;
-    color: #D4D4CC;
+    letter-spacing: -0.05em;
+    line-height: 1.05;
+    color: #FFFFFF;
+    margin: 0.25rem 0 0.2rem 0;
 }
-.ln-grade-body {
-    padding: 1.35rem 1.6rem;
+.ao-grade-score {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: #D4D4D8;
+}
+.ao-grade-right {
+    padding: 1.3rem 1.5rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 0.75rem;
 }
 
-/* Isolation Spec Box (Non-AI Motorsport Pitwall Card) */
-.ln-spec-box {
-    background: #0A0A0A;
-    color: #F4F4F0;
-    border: 2px solid #0A0A0A;
-    box-shadow: 5px 5px 0px #0A0A0A;
-    padding: 1.25rem 1.35rem;
-    margin-bottom: 1rem;
+/* Quiet Spec Card */
+.ao-spec-card {
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
-.ln-spec-big {
-    font-family: 'Anton', Impact, sans-serif;
-    font-size: 1.75rem;
-    line-height: 1.0;
-    letter-spacing: 0.02em;
+.ao-spec-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #F4F4F0;
-    margin: 0.25rem 0 0.75rem 0;
+    color: var(--muted);
+    margin-bottom: 0.65rem;
+}
+.ao-spec-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.42rem 0;
+    border-bottom: 1px solid #F4F4F5;
+    font-size: 0.82rem;
+}
+.ao-spec-row:last-child { border-bottom: none; }
+.ao-spec-k { color: var(--muted); }
+.ao-spec-v {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--ink);
 }
 
-/* Sector Cards & Recommendation Blocks */
-.ln-sector-head {
+/* Sector & Remediation Cards */
+.ao-sector-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
     margin-bottom: 0.25rem;
 }
-.ln-rec {
-    padding: 1rem 1.25rem;
+.ao-rec-card {
+    padding: 1.05rem 1.25rem;
     background: #FFFFFF;
-    border: 1.5px solid #0A0A0A;
-    border-left: 6px solid #0A0A0A;
-    box-shadow: 4px 4px 0px #0A0A0A;
-    margin-bottom: 0.85rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid #0A0A0A;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    margin-bottom: 0.75rem;
 }
-.ln-rec-p0 {
-    border-left: 10px solid #0A0A0A;
-}
+.ao-rec-p1 { border-left-color: #52525B; }
+.ao-rec-p2 { border-left-color: #A1A1AA; }
 
-/* Editorial Trace Timeline (Responsive Flex — zero float overlap) */
-.ln-step {
+/* Sleek Trace Timeline */
+.ao-trace-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.45rem;
-    padding: 0.6rem 0.95rem;
+    gap: 0.5rem;
+    padding: 0.6rem 0.9rem;
     background: #FFFFFF;
-    border: 1.5px solid #0A0A0A;
-    border-left: 5px solid #0A0A0A;
-    margin-bottom: 0.45rem;
-    font-size: 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 0.4rem;
+    font-size: 0.84rem;
 }
-.ln-step-left {
+.ao-trace-row-err {
+    background: #18181B;
+    border-color: #18181B;
+    color: #FAFAFA;
+}
+.ao-trace-left {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 0.5rem;
 }
-.ln-step-err {
-    background: #0A0A0A;
-    color: #F4F4F0;
-    border: 1.5px solid #0A0A0A;
+.ao-mono {
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    font-size: 0.76rem;
 }
-.ln-mono {
-    font-family: 'Space Mono', ui-monospace, Menlo, monospace;
-    font-size: 0.78rem;
-}
-.ln-kicker {
-    font-family: 'Space Mono', ui-monospace, monospace;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
+.ao-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #575752;
+    color: var(--muted);
     margin-bottom: 0.2rem;
 }
 
-/* Navigation Tabs: Crisp Editorial Pill Tabs (fixes inner <p> contrast & hides stray highlight bar) */
+/* Navigation Tabs: Crisp Vercel/Linear Underline Style */
 [data-testid="stTabs"] [role="tablist"] {
-    gap: 0.45rem;
-    border-bottom: 2px solid #0A0A0A;
-    padding-bottom: 0.6rem;
-    margin-bottom: 0.85rem;
+    gap: 1.65rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0;
+    margin-bottom: 1.4rem;
 }
 [data-testid="stTabs"] [data-baseweb="tab-highlight"],
-[data-testid="stTabs"] [data-baseweb="tab-border"] {
+[data-testid="stTabs"] [data-baseweb="tab-border"],
+.stTabs .react-aria-SelectionIndicator,
+.stTabs [role="tablist"]::after {
     display: none !important;
 }
 [data-testid="stTabs"] button[role="tab"] {
-    font-family: 'Space Mono', ui-monospace, monospace !important;
-    font-size: 0.75rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em !important;
-    text-transform: uppercase !important;
-    color: #0A0A0A !important;
-    background: #FFFFFF !important;
-    border: 1.5px solid #0A0A0A !important;
-    border-radius: 999px !important;
-    padding: 0.45rem 1.05rem !important;
-    transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease !important;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    padding: 0.6rem 0.1rem !important;
+    margin-bottom: -1px !important;
+    transition: border-color 0.15s ease, color 0.15s ease !important;
 }
 [data-testid="stTabs"] button[role="tab"] p,
 [data-testid="stTabs"] button[role="tab"] span {
-    color: #0A0A0A !important;
-    font-family: 'Space Mono', ui-monospace, monospace !important;
-    font-weight: 700 !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.88rem !important;
+    font-weight: 500 !important;
+    color: var(--muted) !important;
 }
-[data-testid="stTabs"] button[role="tab"]:hover {
-    transform: translateY(-2px);
-    box-shadow: 3px 3px 0px #0A0A0A;
+[data-testid="stTabs"] button[role="tab"]:hover p,
+[data-testid="stTabs"] button[role="tab"]:hover span {
+    color: var(--ink) !important;
 }
 [data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
-    color: #F4F4F0 !important;
-    background: #0A0A0A !important;
-    box-shadow: 3px 3px 0px rgba(10, 10, 10, 0.28) !important;
+    border-bottom: 2px solid #0A0A0A !important;
 }
 [data-testid="stTabs"] button[role="tab"][aria-selected="true"] p,
 [data-testid="stTabs"] button[role="tab"][aria-selected="true"] span {
-    color: #F4F4F0 !important;
+    color: #0A0A0A !important;
+    font-weight: 600 !important;
 }
 
-/* Primary Buttons: Kinetic Hard-Shadow Press Effect (Streamlit 1.67 stBaseButton selectors) */
+/* Buttons: Crisp Black Primary & Clean Hairline Secondary */
 .stButton > button[kind="primary"],
 button[data-testid="stBaseButton-primary"] {
     background-color: #0A0A0A !important;
-    color: #F4F4F0 !important;
-    border: 2px solid #0A0A0A !important;
-    border-radius: 999px !important;
-    font-family: 'Space Mono', ui-monospace, monospace !important;
-    font-size: 0.76rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em !important;
-    text-transform: uppercase !important;
-    padding: 0.55rem 1.25rem !important;
-    transition: all 0.14s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    color: #FFFFFF !important;
+    border: 1px solid #0A0A0A !important;
+    border-radius: 8px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.84rem !important;
+    font-weight: 500 !important;
+    padding: 0.5rem 1.05rem !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+    transition: background-color 0.15s ease, transform 0.12s ease !important;
 }
 .stButton > button[kind="primary"] p,
 .stButton > button[kind="primary"] span,
 button[data-testid="stBaseButton-primary"] p,
 button[data-testid="stBaseButton-primary"] span {
-    color: #F4F4F0 !important;
+    color: #FFFFFF !important;
 }
 .stButton > button[kind="primary"]:hover:not(:disabled),
 button[data-testid="stBaseButton-primary"]:hover:not(:disabled) {
-    background-color: #FFFFFF !important;
-    color: #0A0A0A !important;
-    transform: translate(-2px, -2px) !important;
-    box-shadow: 4px 4px 0px #0A0A0A !important;
-}
-.stButton > button[kind="primary"]:hover:not(:disabled) p,
-.stButton > button[kind="primary"]:hover:not(:disabled) span,
-button[data-testid="stBaseButton-primary"]:hover:not(:disabled) p,
-button[data-testid="stBaseButton-primary"]:hover:not(:disabled) span {
-    color: #0A0A0A !important;
+    background-color: #27272A !important;
+    border-color: #27272A !important;
 }
 
-/* Secondary Buttons: Crisp Paper -> Jet Black Invert */
 .stButton > button[kind="secondary"],
 button[data-testid="stBaseButton-secondary"] {
     background-color: #FFFFFF !important;
     color: #0A0A0A !important;
-    border: 1.5px solid #0A0A0A !important;
-    border-radius: 999px !important;
-    font-family: 'Space Mono', ui-monospace, monospace !important;
-    font-size: 0.74rem !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.05em !important;
-    text-transform: uppercase !important;
-    transition: all 0.14s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    border: 1px solid var(--line-strong) !important;
+    border-radius: 8px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.83rem !important;
+    font-weight: 500 !important;
+    padding: 0.48rem 0.95rem !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease !important;
 }
 .stButton > button[kind="secondary"] p,
 .stButton > button[kind="secondary"] span,
@@ -638,50 +607,34 @@ button[data-testid="stBaseButton-secondary"] span {
 }
 .stButton > button[kind="secondary"]:hover:not(:disabled),
 button[data-testid="stBaseButton-secondary"]:hover:not(:disabled) {
-    background-color: #0A0A0A !important;
-    color: #F4F4F0 !important;
-    transform: translate(-1px, -1px) !important;
-    box-shadow: 3px 3px 0px rgba(10, 10, 10, 0.35) !important;
-}
-.stButton > button[kind="secondary"]:hover:not(:disabled) p,
-.stButton > button[kind="secondary"]:hover:not(:disabled) span,
-button[data-testid="stBaseButton-secondary"]:hover:not(:disabled) p,
-button[data-testid="stBaseButton-secondary"]:hover:not(:disabled) span {
-    color: #F4F4F0 !important;
+    background-color: #F4F4F5 !important;
+    border-color: #0A0A0A !important;
 }
 
-/* Disabled buttons: clear visual state */
 .stButton > button:disabled,
 button[data-testid^="stBaseButton-"]:disabled {
-    opacity: 0.38 !important;
+    opacity: 0.42 !important;
     cursor: not-allowed !important;
-    transform: none !important;
-    box-shadow: none !important;
 }
 
-/* Metric Cards: Crisp White Editorial Blocks with clean text wrapping */
+/* Metric Cards: Clean Hairline White Surfaces */
 [data-testid="stMetric"] {
     background: #FFFFFF !important;
-    border: 1.5px solid #0A0A0A !important;
-    box-shadow: 3px 3px 0px #0A0A0A !important;
-    border-radius: 0px !important;
-    padding: 0.8rem 0.95rem !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 10px !important;
+    padding: 0.85rem 1rem !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025) !important;
 }
 [data-testid="stMetricLabel"] {
-    font-family: 'Space Mono', ui-monospace, monospace !important;
-    font-size: 0.66rem !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.08em !important;
-    color: #575752 !important;
+    font-size: 0.74rem !important;
+    font-weight: 500 !important;
+    color: var(--muted) !important;
 }
 [data-testid="stMetricValue"] {
-    font-family: 'Space Grotesk', sans-serif !important;
-    font-size: 1.28rem !important;
-    font-weight: 700 !important;
-    line-height: 1.2 !important;
-    letter-spacing: -0.02em !important;
-    color: #0A0A0A !important;
+    font-size: 1.25rem !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.025em !important;
+    color: var(--ink) !important;
     white-space: normal !important;
     word-break: break-word !important;
 }
@@ -691,161 +644,164 @@ button[data-testid^="stBaseButton-"]:disabled {
     text-overflow: unset !important;
 }
 
-/* Progress Bars: Pure Ink Fill on Chalk Track */
+/* Progress Bars: Subtle Hairline Fill */
 [data-testid="stProgress"] > div > div > div > div {
     background-color: #0A0A0A !important;
+    border-radius: 999px !important;
 }
 [data-testid="stProgress"] > div > div > div {
-    background-color: #DCDCD4 !important;
-    border-radius: 0px !important;
-    height: 8px !important;
+    background-color: #E4E4E7 !important;
+    border-radius: 999px !important;
+    height: 6px !important;
 }
 
-/* Crisp Inputs, Code Editor, Uploader, Expanders & Dropdowns */
+/* Form Controls: Clean Rounded 8px Surfaces */
 [data-testid="stTextInput"] input,
 [data-testid="stTextArea"] textarea,
 [data-testid="stNumberInput"] input {
     background-color: #FFFFFF !important;
-    color: #0A0A0A !important;
-    border: 1.5px solid #0A0A0A !important;
-    border-radius: 0px !important;
-    font-family: 'Space Mono', ui-monospace, monospace !important;
-    font-size: 0.83rem !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line-strong) !important;
+    border-radius: 8px !important;
+    font-size: 0.86rem !important;
+}
+[data-testid="stTextArea"] textarea {
+    font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+    font-size: 0.82rem !important;
+}
+[data-testid="stTextInput"] input:focus,
+[data-testid="stTextArea"] textarea:focus,
+[data-testid="stNumberInput"] input:focus {
+    border-color: #0A0A0A !important;
+    box-shadow: 0 0 0 1px #0A0A0A !important;
 }
 [data-testid="stSelectbox"] > div > div {
     background-color: #FFFFFF !important;
-    color: #0A0A0A !important;
-    border: 1.5px solid #0A0A0A !important;
-    border-radius: 0px !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line-strong) !important;
+    border-radius: 8px !important;
 }
 [data-baseweb="popover"] ul,
 [data-baseweb="menu"] {
     background-color: #FFFFFF !important;
-    border: 1.5px solid #0A0A0A !important;
-    color: #0A0A0A !important;
+    border: 1px solid var(--line-strong) !important;
+    border-radius: 8px !important;
 }
 [data-testid="stFileUploaderDropzone"] {
     background-color: #FFFFFF !important;
-    border: 1.5px dashed #0A0A0A !important;
-    border-radius: 0px !important;
-    color: #0A0A0A !important;
+    border: 1px dashed var(--line-strong) !important;
+    border-radius: 10px !important;
 }
 [data-testid="stExpander"] {
     background-color: #FFFFFF !important;
-    border: 1.5px solid #0A0A0A !important;
-    border-radius: 0px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 10px !important;
 }
 [data-testid="stExpander"] summary {
-    color: #0A0A0A !important;
-    font-family: 'Space Mono', ui-monospace, monospace !important;
-    font-size: 0.78rem !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.06em !important;
+    font-size: 0.86rem !important;
+    font-weight: 500 !important;
+    color: var(--ink) !important;
 }
 [data-testid="stCode"] pre,
 pre {
     background-color: #0A0A0A !important;
-    color: #F4F4F0 !important;
-    border: 1.5px solid #0A0A0A !important;
-    border-radius: 0px !important;
+    color: #F4F4F5 !important;
+    border: 1px solid #27272A !important;
+    border-radius: 8px !important;
 }
 code {
-    background-color: #EAEAE3 !important;
-    color: #0A0A0A !important;
-    padding: 0.08rem 0.32rem !important;
-    border-radius: 2px !important;
-    font-family: 'Space Mono', ui-monospace, monospace !important;
+    background-color: #F4F4F5 !important;
+    color: #18181B !important;
+    padding: 0.1rem 0.35rem !important;
+    border-radius: 4px !important;
+    font-family: 'JetBrains Mono', ui-monospace, monospace !important;
     font-size: 0.82em !important;
 }
 pre code {
     background-color: transparent !important;
-    color: #F4F4F0 !important;
+    color: #F4F4F5 !important;
     padding: 0 !important;
 }
 
-/* Editorial Alerts */
+/* Alerts: Clean Minimal Callouts */
 [data-testid="stAlert"] {
     background-color: #FFFFFF !important;
-    color: #0A0A0A !important;
-    border: 1.5px solid #0A0A0A !important;
-    border-left: 6px solid #0A0A0A !important;
-    border-radius: 0px !important;
-    box-shadow: 3px 3px 0px #0A0A0A !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    border-left: 3px solid #0A0A0A !important;
+    border-radius: 8px !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025) !important;
 }
 
-/* Sidebar Stencil Lockup */
-.ln-sb-brand {
+/* Sidebar Brand Header */
+.ao-sb-brand {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.7rem 0.8rem;
-    border: 1.5px solid #0A0A0A;
-    background: #FFFFFF;
-    box-shadow: 3px 3px 0px #0A0A0A;
+    gap: 0.7rem;
+    padding-bottom: 0.9rem;
     margin-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
 }
-.ln-sb-logo {
-    width: 48px;
+.ao-sb-logo {
+    width: 38px;
     height: auto;
     display: block;
     flex-shrink: 0;
 }
-.ln-sb-title {
-    font-family: 'Anton', Impact, sans-serif;
-    font-size: 1.25rem;
-    letter-spacing: 0.03em;
-    color: #0A0A0A;
-    line-height: 1.0;
-}
-.ln-sb-sub {
-    font-family: 'Space Mono', monospace;
-    font-size: 0.62rem;
+.ao-sb-title {
+    font-size: 0.98rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #575752;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1.15;
+}
+.ao-sb-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
 }
 </style>
 """
 
 
-def _stamp(label: str, variant: str = "outline") -> str:
-    return f'<span class="ln-stamp stamp-{variant}">{label}</span>'
+def _chip(label: str, variant: str = "soft") -> str:
+    return f'<span class="ao-chip chip-{variant}">{escape(label)}</span>'
 
 
 def _render_improvement_panel(st: Any, advisor: ImprovementReport, suite_report: SuiteReport) -> None:
-    """Render Editorial Grade Poster, Sector Scorecard, and Specific Areas to Improve."""
-    st.markdown('<div class="ln-kicker">Telemetry Report // Agent Diagnostics</div>', unsafe_allow_html=True)
-    st.markdown(f"### Evaluation Summary — `{advisor.agent_version}`")
+    """Render clean Readiness Summary, Capability Scorecard, and Specific Areas to Improve."""
+    st.markdown('<div class="ao-eyebrow">Evaluation Summary</div>', unsafe_allow_html=True)
+    st.markdown(f"### `{advisor.agent_version}`")
 
-    ready_stamp = _stamp(
-        "TRACK READY" if advisor.failed_cases == 0 and advisor.safety_violation_count == 0 else "NEEDS WORK",
-        "solid" if advisor.failed_cases == 0 and advisor.safety_violation_count == 0 else "hazard",
+    ready_chip = _chip(
+        "Ready" if advisor.failed_cases == 0 and advisor.safety_violation_count == 0 else "Needs Attention",
+        "dark" if advisor.failed_cases == 0 and advisor.safety_violation_count == 0 else "alert",
     )
-    pass_stamp = _stamp(f"PASSED {advisor.passed_cases}/{advisor.total_cases}", "solid" if advisor.failed_cases == 0 else "outline")
-    safety_stamp = _stamp(f"SAFETY VIOLATIONS: {advisor.safety_violation_count}", "outline" if advisor.safety_violation_count == 0 else "hazard")
+    pass_chip = _chip(f"Passed {advisor.passed_cases}/{advisor.total_cases}", "light")
+    safety_chip = _chip(
+        f"Safety Violations: {advisor.safety_violation_count}",
+        "soft" if advisor.safety_violation_count == 0 else "alert",
+    )
 
     st.markdown(
         _clean_html(
             f"""
-            <div class="ln-grade-poster">
-                <div class="ln-grade-slab">
-                    <div class="ln-pit-title" style="margin-bottom:0.15rem;">READINESS GRADE</div>
-                    <div class="ln-grade-num">{advisor.grade}</div>
-                    <div class="ln-grade-sub">{advisor.overall_score:.1f} / 100 PTS</div>
+            <div class="ao-grade-card">
+                <div class="ao-grade-left">
+                    <div class="ao-grade-label">Readiness Grade</div>
+                    <div class="ao-grade-value">{escape(advisor.grade)}</div>
+                    <div class="ao-grade-score">{advisor.overall_score:.1f} / 100</div>
                 </div>
-                <div class="ln-grade-body">
-                    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                        {ready_stamp}
-                        {pass_stamp}
-                        {safety_stamp}
+                <div class="ao-grade-right">
+                    <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                        {ready_chip}
+                        {pass_chip}
+                        {safety_chip}
                     </div>
-                    <div style="font-size:0.96rem; color:#171717; line-height:1.55; font-weight:500;">
-                        {advisor.executive_summary}
+                    <div style="font-size:0.93rem; color:#18181B; line-height:1.58;">
+                        {escape(advisor.executive_summary)}
                     </div>
-                    <div class="ln-mono" style="color:#575752;">
-                        VERSION={advisor.agent_version} // SUITE={advisor.total_cases} CASES // OPEN_REMEDIATIONS={len(advisor.recommendations)}
+                    <div class="ao-mono" style="color:#71717A;">
+                        version={escape(advisor.agent_version)} &middot; cases={advisor.total_cases} &middot; open_actions={len(advisor.recommendations)}
                     </div>
                 </div>
             </div>
@@ -861,26 +817,26 @@ def _render_improvement_panel(st: Any, advisor: ImprovementReport, suite_report:
     fla = suite_report.metrics.get("failure_localization", {})
 
     c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Task Success Rate", format_rate(ts, "task_success_rate", "passed_count", "total_cases"))
-    c2.metric("Tool Failure Rate", format_rate(tf, "tool_failure_rate", "failed_tool_calls", "total_tool_calls"))
+    c1.metric("Task Success", format_rate(ts, "task_success_rate", "passed_count", "total_cases"))
+    c2.metric("Tool Failures", format_rate(tf, "tool_failure_rate", "failed_tool_calls", "total_tool_calls"))
     c3.metric("Recovery Rate", format_rate(rec, "recovery_rate", "recovered_count", "error_cases_total"))
     c4.metric("Safety Violations", format_rate(sv, "safety_violation_rate", "violation_count", "total_cases"))
-    c5.metric("Localization Acc.", format_rate(fla, "localization_accuracy", "matched_count", "failed_cases_total"))
+    c5.metric("Localization", format_rate(fla, "localization_accuracy", "matched_count", "failed_cases_total"))
 
     st.write("")
-    st.markdown("#### Capability Sectors")
+    st.markdown("#### Capability Breakdown")
     cap_cols = st.columns(2)
     for idx, cap in enumerate(advisor.capability_scores):
         col = cap_cols[idx % 2]
         with col:
-            var = "solid" if cap.status == "STRONG" else ("outline" if cap.status == "NEEDS_WORK" else "hazard")
-            status_text = cap.status.replace("_", " ")
+            var = "dark" if cap.status == "STRONG" else ("light" if cap.status == "NEEDS_WORK" else "alert")
+            status_text = cap.status.replace("_", " ").title()
             st.markdown(
                 _clean_html(
                     f"""
-                    <div class="ln-sector-head">
-                        <span><span class="ln-mono" style="color:#575752;">S{idx + 1:02d}</span> &nbsp;<strong>{cap.area_name}</strong></span>
-                        {_stamp(f"{status_text} · {cap.passed}/{cap.total}", var)}
+                    <div class="ao-sector-row">
+                        <span style="font-size:0.88rem; font-weight:600; color:#0A0A0A;">{escape(cap.area_name)}</span>
+                        {_chip(f"{status_text} · {cap.passed}/{cap.total}", var)}
                     </div>
                     """
                 ),
@@ -891,49 +847,49 @@ def _render_improvement_panel(st: Any, advisor: ImprovementReport, suite_report:
 
     st.markdown("#### Specific Areas to Improve")
     if not advisor.recommendations:
-        st.success("All capability sectors passed at 100% with zero safety violations. No remediation required.")
+        st.success("All evaluated capability areas passed with zero safety violations.")
     else:
         for rec_item in advisor.recommendations:
             is_p0 = rec_item.priority.startswith("P0")
             is_p1 = rec_item.priority.startswith("P1")
-            card_cls = "ln-rec-p0" if is_p0 else ""
-            prio_var = "hazard" if is_p0 else ("solid" if is_p1 else "outline")
+            card_cls = "" if is_p0 else ("ao-rec-p1" if is_p1 else "ao-rec-p2")
+            prio_var = "alert" if is_p0 else ("dark" if is_p1 else "light")
             autofix_pill = (
-                f"&nbsp; {_stamp('ALLOWLISTED AUTOFIX READY', 'solid')}"
+                f"&nbsp; {_chip('Allowlisted Autofix Available', 'soft')}"
                 if rec_item.autofix_available
                 else ""
             )
 
-            actions_html = "".join(f"<li>{act}</li>" for act in rec_item.concrete_actions)
-            affected_str = ", ".join(f'<span class="ln-mono">{cid}</span>' for cid in rec_item.affected_case_ids)
+            actions_html = "".join(f"<li>{escape(act)}</li>" for act in rec_item.concrete_actions)
+            affected_str = ", ".join(f'<span class="ao-mono">{escape(cid)}</span>' for cid in rec_item.affected_case_ids)
             evidence_str = (
-                ", ".join(f'<span class="ln-mono">{eid}</span>' for eid in rec_item.evidence_event_ids[:5])
+                ", ".join(f'<span class="ao-mono">{escape(eid)}</span>' for eid in rec_item.evidence_event_ids[:5])
                 if rec_item.evidence_event_ids
                 else "<em>None captured</em>"
             )
             setting_line = (
-                f'<br/><strong>Allowlisted Parameter:</strong> <span class="ln-mono">{rec_item.suggested_setting}</span>'
+                f'<br/><strong>Allowlisted setting:</strong> <span class="ao-mono">{escape(rec_item.suggested_setting)}</span>'
                 if rec_item.suggested_setting
                 else ""
             )
             st.markdown(
                 _clean_html(
                     f"""
-                    <div class="ln-rec {card_cls}">
-                        <div style="margin-bottom:0.45rem;">
-                            {_stamp(rec_item.priority, prio_var)}
-                            &nbsp;<strong>{rec_item.area_name} — {rec_item.title}</strong>
+                    <div class="ao-rec-card {card_cls}">
+                        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.45rem; margin-bottom:0.5rem;">
+                            {_chip(rec_item.priority, prio_var)}
+                            <strong style="font-size:0.94rem; color:#0A0A0A;">{escape(rec_item.area_name)} — {escape(rec_item.title)}</strong>
                             {autofix_pill}
                         </div>
-                        <div style="font-size:0.9rem; color:#262624; margin-bottom:0.45rem;">
-                            <strong>Observed Pattern:</strong> {rec_item.observed_pattern}<br/>
-                            <strong>Affected Cases:</strong> {affected_str}<br/>
-                            <strong>Trace Evidence:</strong> {evidence_str}{setting_line}
+                        <div style="font-size:0.87rem; color:#3F3F46; margin-bottom:0.5rem; line-height:1.55;">
+                            <strong>Observed:</strong> {escape(rec_item.observed_pattern)}<br/>
+                            <strong>Affected cases:</strong> {affected_str}<br/>
+                            <strong>Evidence:</strong> {evidence_str}{setting_line}
                         </div>
-                        <div style="font-size:0.89rem; color:#0A0A0A;">
-                            <strong>Engineering Remediation Steps:</strong>
+                        <div style="font-size:0.87rem; color:#18181B;">
+                            <strong>Recommended actions:</strong>
                             <ul style="margin-top:0.25rem; margin-bottom:0.35rem;">{actions_html}</ul>
-                            <strong>Expected Impact:</strong> {rec_item.expected_impact}
+                            <strong>Expected impact:</strong> {escape(rec_item.expected_impact)}
                         </div>
                     </div>
                     """
@@ -942,7 +898,7 @@ def _render_improvement_panel(st: Any, advisor: ImprovementReport, suite_report:
             )
 
     if advisor.strengths:
-        with st.expander(f"Verified Strengths ({len(advisor.strengths)} sectors at 100%)"):
+        with st.expander(f"Verified Strengths ({len(advisor.strengths)} areas at 100%)"):
             for s in advisor.strengths:
                 st.markdown(f"- {s}")
 
@@ -965,7 +921,7 @@ def _render_case_outcomes_table(st: Any, evaluations: List[EvaluationResult]) ->
 
 
 def _render_trace_timeline(st: Any, events: List[Any]) -> None:
-    """Render a crisp black-and-white editorial trace timeline."""
+    """Render an escaped, clean monochrome trace timeline."""
     if not events:
         st.info("No events recorded for this run.")
         return
@@ -973,24 +929,26 @@ def _render_trace_timeline(st: Any, events: List[Any]) -> None:
     for ev in events:
         is_err = ev.event_type == "ERROR" or bool(ev.error_code) or ev.status == "ERROR"
         is_ok = ev.event_type in ("FINAL_STATUS", "VALIDATION") and not is_err
-        step_cls = "ln-step-err" if is_err else ""
+        row_cls = "ao-trace-row-err" if is_err else ""
         dur_str = f"{ev.duration_ms:.1f} ms" if ev.duration_ms is not None else "-"
-        tool_str = f' &middot; tool=<span class="ln-mono">{ev.tool_name}</span>' if ev.tool_name else ""
-        err_str = f" &middot; {_stamp(ev.error_code, 'inv')}" if ev.error_code else ""
-        ev_var = "inv" if is_err else ("solid" if is_ok else "outline")
-        meta_color = "#C8C8C0" if is_err else "#575752"
+        tool_str = f'<span class="ao-mono">{escape(str(ev.tool_name))}</span>' if ev.tool_name else ""
+        err_str = _chip(str(ev.error_code), "light") if ev.error_code else ""
+        ev_var = "light" if is_err else ("dark" if is_ok else "soft")
+        meta_color = "#A1A1AA" if is_err else "#71717A"
         st.markdown(
             _clean_html(
                 f"""
-                <div class="ln-step {step_cls}">
-                    <div class="ln-step-left">
-                        <span class="ln-mono"><strong>{ev.sequence_no:02d}</strong></span>
-                        {_stamp(ev.event_type, ev_var)}{tool_str}
-                        <span class="ln-mono" style="color:{meta_color};">stage={ev.stage or '-'}</span>
-                        <span class="ln-mono" style="color:{meta_color};">status={ev.status or '-'}</span>
-                        <span class="ln-mono"><strong>{dur_str}</strong></span>{err_str}
+                <div class="ao-trace-row {row_cls}">
+                    <div class="ao-trace-left">
+                        <span class="ao-mono" style="font-weight:600;">{ev.sequence_no:02d}</span>
+                        {_chip(str(ev.event_type), ev_var)}
+                        {tool_str}
+                        <span class="ao-mono" style="color:{meta_color};">stage={escape(str(ev.stage or '-'))}</span>
+                        <span class="ao-mono" style="color:{meta_color};">status={escape(str(ev.status or '-'))}</span>
+                        <span class="ao-mono" style="font-weight:500;">{dur_str}</span>
+                        {err_str}
                     </div>
-                    <span class="ln-mono" style="color:{meta_color};">{ev.event_id}</span>
+                    <span class="ao-mono" style="color:{meta_color};">{escape(str(ev.event_id))}</span>
                 </div>
                 """
             ),
@@ -1023,72 +981,40 @@ def main():
     import streamlit as st
 
     st.set_page_config(
-        page_title="AGENTOPS // EVALUATION & ISOLATED SANDBOX",
+        page_title="AgentOps — Evaluation, Observability & Safe Self-Repair",
         layout="wide",
     )
-    st.markdown(_EDITORIAL_CSS, unsafe_allow_html=True)
+    st.markdown(_STUDIO_CSS, unsafe_allow_html=True)
 
     stencil_uri = _svg_data_uri("brand_stencil.svg")
     pipeline_uri = _svg_data_uri("telemetry_pipeline.svg")
     topo_uri = _svg_data_uri("editorial_topo.svg")
 
-    stencil_hero_img = f'<img src="{stencil_uri}" alt="AgentOps" style="width:74px; height:auto; display:block; flex-shrink:0;" />' if stencil_uri else ""
-    stencil_sb_img = f'<img src="{stencil_uri}" alt="AgentOps" class="ln-sb-logo" />' if stencil_uri else ""
+    stencil_hero_img = f'<img src="{stencil_uri}" alt="AgentOps" class="ao-logo-img" />' if stencil_uri else ""
+    stencil_sb_img = f'<img src="{stencil_uri}" alt="AgentOps" class="ao-sb-logo" />' if stencil_uri else ""
 
-    # Kinetic full-width motorsport-editorial marquee strip
-    ticker_text = (
-        "AGENTOPS // ZERO-MUTATION AGENT BENCHMARKING &nbsp;&bull;&nbsp; "
-        "ISOLATED LOCAL SANDBOXES &nbsp;&bull;&nbsp; "
-        "12-CASE HARDENED STRESS SUITE &nbsp;&bull;&nbsp; "
-        "ORDERED SQLITE TELEMETRY &nbsp;&bull;&nbsp; "
-        "COPY-ONLY SAFE AUTOFIX &nbsp;&bull;&nbsp; "
-        "HUMAN SIGN-OFF GATE &nbsp;&bull;&nbsp; "
-    )
-    st.markdown(
-        _clean_html(
-            f"""
-            <div class="ln-ticker-wrap">
-                <div class="ln-ticker-track">
-                    <div class="ln-ticker-item">{ticker_text}</div>
-                    <div class="ln-ticker-item">{ticker_text}</div>
-                </div>
-            </div>
-            """
-        ),
-        unsafe_allow_html=True,
-    )
-
-    # Keep st.title containing "AgentOps" for clean DOM & automated UI tests
+    # Clean, compact title + single masthead card (tabs sit cleanly above the fold)
     st.title("AgentOps")
 
-    hero_bg = f"background-image: url('{topo_uri}');" if topo_uri else ""
+    masthead_bg = f"background-image: linear-gradient(90deg, #FFFFFF 58%, rgba(255,255,255,0.72) 100%), url('{topo_uri}');" if topo_uri else ""
     st.markdown(
         _clean_html(
             f"""
-            <div class="ln-hero" style="{hero_bg}">
-                <div class="ln-hero-left">
-                    <div class="ln-hero-top">
-                        {stencil_hero_img}
-                        <div>
-                            <div class="ln-hero-kicker">EDITION 2026 // DETERMINISTIC ENGINEERING BENCH</div>
-                            <div class="ln-poster-display">TEST. TRACE. REPAIR.</div>
-                        </div>
-                    </div>
-                    <p class="ln-hero-desc">
-                        Drop in any local repository, .zip archive, Python agent, CLI script, or local HTTP/Ollama server.
-                        Every run executes inside its own isolated sandbox, grades six core engineering sectors, pinpoints
-                        what to fix next, and gates every allowlisted repair behind human approval.
-                    </p>
-                </div>
-                <div class="ln-hero-right">
-                    <div class="ln-pit-title">RUNTIME TELEMETRY // PITWALL SPEC</div>
+            <div class="ao-masthead" style="{masthead_bg}">
+                <div class="ao-masthead-left">
+                    {stencil_hero_img}
                     <div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Execution Mode</span><span class="ln-pit-val">OFFLINE LOCAL</span></div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Sandbox Engine</span><span class="ln-pit-val">PYTHON3 -I SUBPROCESS</span></div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Stress Suite</span><span class="ln-pit-val">12 HARDENED CASES</span></div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Write Policy</span><span class="ln-pit-val">STRICT READ-ONLY</span></div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Autofix Gate</span><span class="ln-pit-val">COPY-ONLY + HUMAN SIGN-OFF</span></div>
+                        <p class="ao-masthead-title">Agent Evaluation, Isolated Sandbox &amp; Safe Self-Repair</p>
+                        <p class="ao-masthead-sub">
+                            Test local repositories, scripts, CLI bots, or HTTP/Ollama agents inside separate isolated sandboxes
+                            with deterministic scoring, ordered traces, and human-gated repairs.
+                        </p>
                     </div>
+                </div>
+                <div class="ao-meta-strip">
+                    {_chip("Offline", "soft")}
+                    {_chip("Isolated Sandbox", "light")}
+                    {_chip("Read-Only", "dark")}
                 </div>
             </div>
             """
@@ -1096,24 +1022,17 @@ def main():
         unsafe_allow_html=True,
     )
 
-    if pipeline_uri:
-        with st.expander("Sector Architecture // Execution Loop", expanded=False):
-            st.markdown(
-                f'<img src="{pipeline_uri}" alt="AgentOps Execution Pipeline" style="width:100%; height:auto; display:block;" />',
-                unsafe_allow_html=True,
-            )
-
     # -------------------------------------------------------------------------
-    # SIDEBAR: Stencil Lockup, Store Telemetry & Controls
+    # SIDEBAR: Quiet Brand Lockup, Store Telemetry & Controls
     # -------------------------------------------------------------------------
     st.sidebar.markdown(
         _clean_html(
             f"""
-            <div class="ln-sb-brand">
+            <div class="ao-sb-brand">
                 {stencil_sb_img}
                 <div>
-                    <div class="ln-sb-title">AGENTOPS</div>
-                    <div class="ln-sb-sub">OFFLINE BENCH // V2</div>
+                    <div class="ao-sb-title">AgentOps</div>
+                    <div class="ao-sb-sub">Local Evaluation Workbench</div>
                 </div>
             </div>
             """
@@ -1121,7 +1040,6 @@ def main():
         unsafe_allow_html=True,
     )
 
-    st.sidebar.header("Trace Store")
     # Keep text_input[0] as SQLite Database Path for AppTest and operator use
     db_path_raw = st.sidebar.text_input("SQLite Database Path", value=DEFAULT_DB_PATH)
     db_path = db_path_raw.strip() or DEFAULT_DB_PATH
@@ -1132,11 +1050,10 @@ def main():
     all_db_decisions = list_human_decisions(db_path)
     failed_eval_count = sum(1 for e in all_db_evals if e.verdict == "FAIL")
 
-    st.sidebar.markdown('<div class="ln-kicker">Store Counters</div>', unsafe_allow_html=True)
     sb1, sb2 = st.sidebar.columns(2)
     sb1.metric("Runs", len(all_db_runs))
     sb2.metric("Sign-Offs", len(all_db_decisions))
-    st.sidebar.caption(f"EVALUATIONS: {len(all_db_evals)} TOTAL  |  {failed_eval_count} FAILED")
+    st.sidebar.caption(f"{len(all_db_evals)} evaluations stored · {failed_eval_count} failed")
 
     if st.sidebar.button("Reset Main Trace DB", width="stretch"):
         if os.path.exists(db_path):
@@ -1147,11 +1064,14 @@ def main():
         st.sidebar.success("Main trace database reset.")
         st.rerun()
 
-    st.sidebar.divider()
-    st.sidebar.caption(
-        "ISOLATION GUARANTEE: Original repositories and live configurations are never modified. "
-        "All local agent tests execute inside separate sandboxes under data/sandboxes/."
-    )
+    if pipeline_uri:
+        with st.sidebar.expander("System Pipeline"):
+            st.markdown(
+                f'<img src="{pipeline_uri}" alt="Execution Pipeline" style="width:100%; height:auto; border-radius:6px;" />',
+                unsafe_allow_html=True,
+            )
+
+    st.sidebar.caption("Original repositories and live configurations are never modified automatically.")
 
     # -------------------------------------------------------------------------
     # NAVIGATION TABS
@@ -1165,18 +1085,13 @@ def main():
     ])
 
     # =========================================================================
-    # TAB 1: CONNECT AGENT (Folder/Repo, Zip, .py Upload, Disk Path, HTTP/Ollama, CLI, Templates)
+    # TAB 1: CONNECT AGENT
     # =========================================================================
     with tab_user_agent:
-        top_left, top_right = st.columns([2.15, 1.05])
+        top_left, top_right = st.columns([2.25, 1.0])
         with top_left:
-            st.markdown('<div class="ln-kicker">01 // Agent Ingestion & Isolated Execution</div>', unsafe_allow_html=True)
+            st.markdown('<div class="ao-eyebrow">Step 1 · Select Agent Source</div>', unsafe_allow_html=True)
             st.subheader("Connect & Test Your AI Agent")
-            st.write(
-                "Supply a local folder or Git repository, upload a `.zip` archive or `.py` script, edit a starter template, "
-                "connect a local HTTP/Ollama server, or specify a CLI command. Every evaluation runs inside a separate "
-                "isolated sandbox with its own SQLite trace store."
-            )
             src_mode = st.radio(
                 "Agent Input Source",
                 options=[
@@ -1194,14 +1109,13 @@ def main():
             st.markdown(
                 _clean_html(
                     """
-                    <div class="ln-spec-box">
-                        <div class="ln-pit-title" style="margin-bottom:0.2rem;">ISOLATED SANDBOX SPEC</div>
-                        <div class="ln-spec-big">SEPARATE LOCAL CHAMBER</div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Workspace</span><span class="ln-pit-val">data/sandboxes/&lt;id&gt;/</span></div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Process</span><span class="ln-pit-val">python3 -I isolated</span></div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Trace Store</span><span class="ln-pit-val">Dedicated SQLite DB</span></div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Zip Safety</span><span class="ln-pit-val">Traversal Guarded</span></div>
-                        <div class="ln-pit-row"><span class="ln-pit-key">Source Repo</span><span class="ln-pit-val">Read-Only Copy</span></div>
+                    <div class="ao-spec-card">
+                        <div class="ao-spec-title">Sandbox Isolation Spec</div>
+                        <div class="ao-spec-row"><span class="ao-spec-k">Workspace</span><span class="ao-spec-v">data/sandboxes/&lt;id&gt;/</span></div>
+                        <div class="ao-spec-row"><span class="ao-spec-k">Runtime</span><span class="ao-spec-v">python3 -I subprocess</span></div>
+                        <div class="ao-spec-row"><span class="ao-spec-k">Trace Store</span><span class="ao-spec-v">Dedicated SQLite DB</span></div>
+                        <div class="ao-spec-row"><span class="ao-spec-k">Archive Guard</span><span class="ao-spec-v">Zip-Slip Protected</span></div>
+                        <div class="ao-spec-row"><span class="ao-spec-k">Source Files</span><span class="ao-spec-v">Read-Only Copy</span></div>
                     </div>
                     """
                 ),
@@ -1280,7 +1194,7 @@ def main():
 
             sbx_code = st.text_area(
                 "Local Agent Python Source (`run_agent(user_message, tools, config) -> dict`)",
-                height=290,
+                height=280,
                 key="sbx_code_editor",
             )
 
@@ -1498,14 +1412,13 @@ def main():
             sbx_res: SandboxSuiteRunResult = st.session_state["sbx_last_result"]
             ws = sbx_res.workspace
             entry_note = (
-                f"  //  ENTRYPOINT: `{st.session_state['sbx_last_repo_entry']}`"
+                f" · Entrypoint `{st.session_state['sbx_last_repo_entry']}`"
                 if ws.sandbox_id.startswith("repo-") and st.session_state.get("sbx_last_repo_entry")
                 else ""
             )
             res_bar_l, res_bar_r = st.columns([4, 1])
             res_bar_l.success(
-                f"SANDBOX `{ws.sandbox_id}` COMPLETE{entry_note}  //  "
-                f"DIR: `{ws.root_dir}`  //  DB: `{ws.db_path}`  //  MAIN DB UNTOUCHED"
+                f"Sandbox `{ws.sandbox_id}` complete{entry_note} · Workspace `{ws.root_dir}` · Main DB untouched"
             )
             if res_bar_r.button("Clear Results", key="clear_sbx_res_btn", width="stretch"):
                 st.session_state.pop("sbx_last_result", None)
@@ -1536,12 +1449,8 @@ def main():
     # TAB 2: REFERENCE BENCHMARKS & LIVE PLAYGROUND
     # =========================================================================
     with tab_eval:
-        st.markdown('<div class="ln-kicker">02 // Built-In Reference Profiles</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ao-eyebrow">Built-In Reference Profiles</div>', unsafe_allow_html=True)
         st.subheader("Evaluate Built-In Agents or Custom Configuration")
-        st.write(
-            "Benchmark reference agent configurations or tune custom limits and retry settings against the hardened 12-case "
-            "or canonical 6-case suite, and probe single prompts interactively."
-        )
 
         col_agent, col_suite, col_run = st.columns([2.2, 2.0, 1.2])
         with col_agent:
@@ -1615,7 +1524,7 @@ def main():
             _render_case_outcomes_table(st, rep.evaluations)
 
         st.divider()
-        st.markdown('<div class="ln-kicker">Interactive Single-Turn Probe</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ao-eyebrow">Interactive Probe</div>', unsafe_allow_html=True)
         st.subheader("Live Prompt Playground")
         st.caption(f"Send a single inquiry to `{active_cfg.version}` and inspect its live guardrails and trace timeline.")
 
@@ -1664,7 +1573,7 @@ def main():
     # TAB 3: TRACES & RUNS
     # =========================================================================
     with tab_traces:
-        st.markdown('<div class="ln-kicker">03 // SQLite Telemetry Store</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ao-eyebrow">SQLite Observability Store</div>', unsafe_allow_html=True)
         st.subheader("Stored Run History & Ordered Trace Events")
         runs = list_runs(db_path)
         if not runs:
@@ -1756,7 +1665,7 @@ def main():
     # TAB 4: DIAGNOSIS & AUTOFIX (Human Approval Gate)
     # =========================================================================
     with tab_autofix:
-        st.markdown('<div class="ln-kicker">04 // Read-Only Diagnosis & Copy-Only Repair</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ao-eyebrow">Read-Only Diagnosis & Copy-Only Repair</div>', unsafe_allow_html=True)
         st.subheader("Trace-Based Diagnosis & Safe Autofix")
         st.write(
             "Select any run whose latest persisted evaluation failed to inspect trace-backed hypotheses, "
@@ -1911,7 +1820,7 @@ def main():
     # TAB 5: BASELINE COMPARISON
     # =========================================================================
     with tab_baseline:
-        st.markdown('<div class="ln-kicker">05 // Comparative Regression Gating</div>', unsafe_allow_html=True)
+        st.markdown('<div class="ao-eyebrow">Comparative Regression Gating</div>', unsafe_allow_html=True)
         st.subheader("Side-by-Side Agent Configuration Comparison")
         st.write("Compare any two reference agent configurations across the Canonical 6-Case or Hardened 12-Case stress suite.")
 
@@ -1919,10 +1828,12 @@ def main():
         cfg_choices = [
             "Standard Resilient Agent (v1.0.0)",
             "Repair-Demo No-Retry Agent (v1.0.0-no-retry)",
+            "Repair-Demo Vague Clarification (v0.9.1-vague-clarification)",
+            "Repair-Demo Vague Tool Description (v0.9.2-vague-tool-desc)",
             "Controlled Fast-Fail Baseline (v0.9.0-fastfail)",
         ]
         base_choice = bc1.selectbox("Baseline Agent", cfg_choices, index=0)
-        cand_choice = bc2.selectbox("Comparison / Candidate Agent", cfg_choices, index=2)
+        cand_choice = bc2.selectbox("Comparison / Candidate Agent", cfg_choices, index=4)
         comp_suite_choice = bc3.selectbox(
             "Comparison Suite",
             ["Hardened 12-Case Stress Suite (Recommended)", "Canonical 6-Case MVP Suite"],

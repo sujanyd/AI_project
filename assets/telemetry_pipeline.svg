@@ -1,50 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 118" width="100%" fill="none">
-  <rect x="1" y="1" width="1118" height="116" fill="#0A0A0A"/>
-  <text x="20" y="25" fill="#F4F4F0" fill-opacity="0.6" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" letter-spacing="2.2">SECTOR ARCHITECTURE // ZERO-MUTATION EXECUTION LOOP</text>
-  <line x1="20" y1="35" x2="1100" y2="35" stroke="#F4F4F0" stroke-opacity="0.18"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 104" width="100%" fill="none">
+  <rect x="0.75" y="0.75" width="1078.5" height="102.5" rx="12" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1.5"/>
 
-  <!-- S1 -->
-  <rect x="20" y="48" width="152" height="52" fill="#F4F4F0"/>
-  <text x="31" y="67" fill="#0A0A0A" font-family="ui-monospace, Menlo, monospace" font-size="9" font-weight="700" letter-spacing="1.2">S1 // INGEST</text>
-  <text x="31" y="88" fill="#0A0A0A" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="800">REPO / .PY / API</text>
+  <!-- Node 1 -->
+  <rect x="20" y="22" width="144" height="60" rx="8" fill="#111111"/>
+  <text x="34" y="45" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1">01 · INGEST</text>
+  <text x="34" y="66" fill="#FFFFFF" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600">Repo / .py / API</text>
 
-  <line x1="172" y1="74" x2="198" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
-  <polygon points="198,70 206,74 198,78" fill="#F4F4F0"/>
+  <line x1="168" y1="52" x2="192" y2="52" stroke="#D4D4D8" stroke-width="1.5"/>
+  <polygon points="192,48.5 198,52 192,55.5" fill="#71717A"/>
 
-  <!-- S2 -->
-  <rect x="208" y="48" width="152" height="52" fill="#0A0A0A" stroke="#F4F4F0" stroke-width="1.5"/>
-  <text x="219" y="67" fill="#F4F4F0" fill-opacity="0.65" font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.2">S2 // SANDBOX</text>
-  <text x="219" y="88" fill="#F4F4F0" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="700">ISOLATED RUN</text>
+  <!-- Node 2 -->
+  <rect x="202" y="22" width="144" height="60" rx="8" fill="#FAFAFA" stroke="#E4E4E7" stroke-width="1.25"/>
+  <text x="216" y="45" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1">02 · ISOLATE</text>
+  <text x="216" y="66" fill="#111111" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600">Local Sandbox</text>
 
-  <line x1="360" y1="74" x2="386" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
-  <polygon points="386,70 394,74 386,78" fill="#F4F4F0"/>
+  <line x1="350" y1="52" x2="374" y2="52" stroke="#D4D4D8" stroke-width="1.5"/>
+  <polygon points="374,48.5 380,52 374,55.5" fill="#71717A"/>
 
-  <!-- S3 -->
-  <rect x="396" y="48" width="152" height="52" fill="#0A0A0A" stroke="#F4F4F0" stroke-opacity="0.55"/>
-  <text x="407" y="67" fill="#F4F4F0" fill-opacity="0.65" font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.2">S3 // BENCH</text>
-  <text x="407" y="88" fill="#F4F4F0" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="700">12-CASE SUITE</text>
+  <!-- Node 3 -->
+  <rect x="384" y="22" width="144" height="60" rx="8" fill="#FAFAFA" stroke="#E4E4E7" stroke-width="1.25"/>
+  <text x="398" y="45" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1">03 · EVALUATE</text>
+  <text x="398" y="66" fill="#111111" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600">12-Case Suite</text>
 
-  <line x1="548" y1="74" x2="574" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
-  <polygon points="574,70 582,74 574,78" fill="#F4F4F0"/>
+  <line x1="532" y1="52" x2="556" y2="52" stroke="#D4D4D8" stroke-width="1.5"/>
+  <polygon points="556,48.5 562,52 556,55.5" fill="#71717A"/>
 
-  <!-- S4 -->
-  <rect x="584" y="48" width="152" height="52" fill="#0A0A0A" stroke="#F4F4F0" stroke-opacity="0.55"/>
-  <text x="595" y="67" fill="#F4F4F0" fill-opacity="0.65" font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.2">S4 // TELEMETRY</text>
-  <text x="595" y="88" fill="#F4F4F0" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="700">SQLITE TRACES</text>
+  <!-- Node 4 -->
+  <rect x="566" y="22" width="144" height="60" rx="8" fill="#FAFAFA" stroke="#E4E4E7" stroke-width="1.25"/>
+  <text x="580" y="45" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1">04 · TRACE</text>
+  <text x="580" y="66" fill="#111111" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600">SQLite Events</text>
 
-  <line x1="736" y1="74" x2="762" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
-  <polygon points="762,70 770,74 762,78" fill="#F4F4F0"/>
+  <line x1="714" y1="52" x2="738" y2="52" stroke="#D4D4D8" stroke-width="1.5"/>
+  <polygon points="738,48.5 744,52 738,55.5" fill="#71717A"/>
 
-  <!-- S5 -->
-  <rect x="772" y="48" width="144" height="52" fill="#0A0A0A" stroke="#F4F4F0" stroke-opacity="0.55"/>
-  <text x="783" y="67" fill="#F4F4F0" fill-opacity="0.65" font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="1.2">S5 // AUTOFIX</text>
-  <text x="783" y="88" fill="#F4F4F0" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="700">COPY PATCH</text>
+  <!-- Node 5 -->
+  <rect x="748" y="22" width="144" height="60" rx="8" fill="#FAFAFA" stroke="#E4E4E7" stroke-width="1.25"/>
+  <text x="762" y="45" fill="#71717A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1">05 · REPAIR</text>
+  <text x="762" y="66" fill="#111111" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600">Copy Autofix</text>
 
-  <line x1="916" y1="74" x2="942" y2="74" stroke="#F4F4F0" stroke-width="1.6"/>
-  <polygon points="942,70 950,74 942,78" fill="#F4F4F0"/>
+  <line x1="896" y1="52" x2="920" y2="52" stroke="#D4D4D8" stroke-width="1.5"/>
+  <polygon points="920,48.5 926,52 920,55.5" fill="#71717A"/>
 
-  <!-- S6 -->
-  <rect x="952" y="48" width="148" height="52" fill="#F4F4F0"/>
-  <text x="963" y="67" fill="#0A0A0A" font-family="ui-monospace, Menlo, monospace" font-size="9" font-weight="700" letter-spacing="1.2">S6 // SIGN-OFF</text>
-  <text x="963" y="88" fill="#0A0A0A" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="800">HUMAN GATE</text>
+  <!-- Node 6 -->
+  <rect x="930" y="22" width="130" height="60" rx="8" fill="#111111"/>
+  <text x="944" y="45" fill="#A1A1AA" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1">06 · GATE</text>
+  <text x="944" y="66" fill="#FFFFFF" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600">Human Sign-Off</text>
 </svg>

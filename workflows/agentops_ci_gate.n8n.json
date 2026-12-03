@@ -2,6 +2,70 @@
   "name": "AgentOps — Offline Evaluation, Diagnosis & Safe Autofix Gate",
   "nodes": [
     {
+      "parameters": {
+        "content": "## 1. Triggers\nStart the run manually or from a webhook, then set the inputs.",
+        "height": 460,
+        "width": 520,
+        "color": 7
+      },
+      "id": "b1b2c3d4-0101-4000-8000-000000000001",
+      "name": "Label 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        40,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Evaluate & Score\nRun the 12-case suite and grade the agent. Then check the release gate.",
+        "height": 260,
+        "width": 700,
+        "color": 4
+      },
+      "id": "b1b2c3d4-0102-4000-8000-000000000002",
+      "name": "Label 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Diagnose & Repair\nOnly runs when the gate fails: read-only diagnosis, then copy-only autofix trial.",
+        "height": 260,
+        "width": 700,
+        "color": 3
+      },
+      "id": "b1b2c3d4-0103-4000-8000-000000000003",
+      "name": "Label 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Outcomes\nApproved, verified fix for human sign-off, or escalate to an engineer.",
+        "height": 160,
+        "width": 280,
+        "color": 5
+      },
+      "id": "b1b2c3d4-0104-4000-8000-000000000004",
+      "name": "Label 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        100
+      ]
+    },
+    {
       "parameters": {},
       "id": "a1b2c3d4-0001-4000-8000-000000000001",
       "name": "Manual Trigger",
@@ -10,7 +74,9 @@
       "position": [
         120,
         240
-      ]
+      ],
+      "notes": "START: click Execute to run the release gate on demand.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -27,7 +93,9 @@
         120,
         440
       ],
-      "webhookId": "agentops-eval-gate"
+      "webhookId": "agentops-eval-gate",
+      "notes": "START: CI/Git can POST here to run the gate automatically.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -62,7 +130,9 @@
       "position": [
         360,
         340
-      ]
+      ],
+      "notes": "Sets inputs: API URL, candidate agent version, test suite (hardened = 12 cases).",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -80,7 +150,9 @@
       "position": [
         600,
         340
-      ]
+      ],
+      "notes": "STAGE 1: runs baseline v1.0.0 vs candidate on all 12 cases; saves traces to SQLite.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -98,7 +170,9 @@
       "position": [
         840,
         340
-      ]
+      ],
+      "notes": "STAGE 2: health score 0-100, grade A+ to F, 6 capability pillars, P0-P2 fixes.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -141,7 +215,9 @@
       "position": [
         1080,
         340
-      ]
+      ],
+      "notes": "GATE: passes only if no failed cases, no regressions and 0 safety violations.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -171,7 +247,9 @@
       "position": [
         1340,
         180
-      ]
+      ],
+      "notes": "RESULT: gate passed. Candidate is safe to release.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -189,7 +267,9 @@
       "position": [
         1340,
         460
-      ]
+      ],
+      "notes": "STAGE 3: finds root cause from stored SQLite trace (read-only) and cites event IDs.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -207,7 +287,9 @@
       "position": [
         1580,
         460
-      ]
+      ],
+      "notes": "STAGE 4: tries an allowlisted fix on a disposable copy and retests all cases. Live config is never changed.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -251,7 +333,9 @@
       "position": [
         1820,
         460
-      ]
+      ],
+      "notes": "GATE: fix must pass the retest with 0 safety regressions.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -281,7 +365,9 @@
       "position": [
         2080,
         340
-      ]
+      ],
+      "notes": "RESULT: verified fix waits for a human to approve it.",
+      "notesInFlow": true
     },
     {
       "parameters": {
@@ -311,7 +397,9 @@
       "position": [
         2080,
         580
-      ]
+      ],
+      "notes": "RESULT: no safe auto-fix exists. An engineer must fix it manually.",
+      "notesInFlow": true
     }
   ],
   "pinData": {},

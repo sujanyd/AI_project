@@ -32,8 +32,16 @@ class TestN8nWorkflowAndPipeline(unittest.TestCase):
         for key in ("name", "nodes", "connections", "settings"):
             self.assertIn(key, data)
 
-        node_names = {node["name"] for node in data["nodes"]}
-        node_types = {node["type"] for node in data["nodes"]}
+        executable_nodes = [
+            node for node in data["nodes"] if node["type"] != "n8n-nodes-base.stickyNote"
+        ]
+        node_names = {node["name"] for node in executable_nodes}
+        node_types = {node["type"] for node in executable_nodes}
+
+        # Every executable node should display an inline canvas label (notesInFlow)
+        for node in executable_nodes:
+            self.assertTrue(node.get("notes"), f"Missing note label on {node['name']}")
+            self.assertTrue(node.get("notesInFlow"), f"notesInFlow not enabled on {node['name']}")
 
         # Must NOT use executeCommand (disabled by default in n8n 2.x/3.0)
         self.assertNotIn("n8n-nodes-base.executeCommand", node_types)

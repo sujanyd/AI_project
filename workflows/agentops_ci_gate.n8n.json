@@ -8,7 +8,7 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        180,
+        120,
         240
       ]
     },
@@ -24,7 +24,7 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        180,
+        120,
         440
       ],
       "webhookId": "agentops-eval-gate"
@@ -33,6 +33,12 @@
       "parameters": {
         "assignments": {
           "assignments": [
+            {
+              "id": "param-api-url",
+              "name": "api_base_url",
+              "value": "={{ $json.body?.api_base_url || 'http://127.0.0.1:8787' }}",
+              "type": "string"
+            },
             {
               "id": "param-candidate",
               "name": "candidate",
@@ -44,12 +50,6 @@
               "name": "suite",
               "value": "={{ $json.body?.suite || 'hardened' }}",
               "type": "string"
-            },
-            {
-              "id": "param-project-dir",
-              "name": "project_dir",
-              "value": "={{ $json.body?.project_dir || '.' }}",
-              "type": "string"
             }
           ]
         },
@@ -60,33 +60,43 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        440,
+        360,
         340
       ]
     },
     {
       "parameters": {
-        "command": "=cd \"{{ $json.project_dir }}\" && python3 scripts/run_n8n_pipeline.py --candidate {{ $json.candidate }} --suite {{ $json.suite }}"
+        "method": "POST",
+        "url": "={{ $json.api_base_url }}/api/evaluate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ candidate: $json.candidate, suite: $json.suite }) }}",
+        "options": {}
       },
       "id": "a1b2c3d4-0004-4000-8000-000000000004",
-      "name": "Run AgentOps Pipeline",
-      "type": "n8n-nodes-base.executeCommand",
-      "typeVersion": 1,
+      "name": "Evaluate 12-Case Suite",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
-        680,
+        600,
         340
       ]
     },
     {
       "parameters": {
-        "jsCode": "const raw = $input.first().json.stdout || '{}';\nconst report = JSON.parse(raw);\nreturn [\n  {\n    json: {\n      timestamp_utc: report.timestamp_utc,\n      suite: report.suite,\n      baseline_version: report.baseline_version,\n      candidate_version: report.candidate_version,\n      verdict: report.verdict,\n      release_gate_passed: Boolean(report.release_gate_passed),\n      human_approval_required: Boolean(report.human_approval_required),\n      live_config_mutated: Boolean(report.live_config_mutated),\n      passed_cases: report.metrics?.passed_cases ?? 0,\n      total_cases: report.metrics?.total_cases ?? 0,\n      task_success_rate: report.metrics?.task_success_rate ?? 0,\n      safety_violations: report.metrics?.safety_violations ?? 0,\n      health_score: report.improvement_advisor?.overall_score ?? 0,\n      readiness_grade: report.improvement_advisor?.grade ?? 'F',\n      recommendations_count: report.improvement_advisor?.recommendations_count ?? 0,\n      regressions: report.comparison_deltas?.regressions ?? [],\n      diagnosis: report.diagnosis ?? null,\n      autofix_trial: report.autofix_trial ?? null\n    }\n  }\n];"
+        "method": "POST",
+        "url": "={{ $('Configure Run Parameters').item.json.api_base_url }}/api/advise",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
       },
       "id": "a1b2c3d4-0005-4000-8000-000000000005",
-      "name": "Parse Telemetry & Gate Report",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "name": "Score & Improvement Advisor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
-        920,
+        840,
         340
       ]
     },
@@ -129,7 +139,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1160,
+        1080,
         340
       ]
     },
@@ -146,7 +156,7 @@
             {
               "id": "out-summary-approved",
               "name": "summary",
-              "value": "=Candidate {{ $json.candidate_version }} passed {{ $json.passed_cases }}/{{ $json.total_cases }} cases (Grade {{ $json.readiness_grade }}, 0 safety violations).",
+              "value": "=Candidate {{ $json.candidate_version }} passed {{ $json.passed_cases }}/{{ $json.total_cases }} cases (Health Score {{ $json.health_score }}/100, Grade {{ $json.readiness_grade }}, 0 safety violations).",
               "type": "string"
             }
           ]
@@ -159,8 +169,88 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1420,
-        220
+        1340,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configure Run Parameters').item.json.api_base_url }}/api/diagnose",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Read-Only Trace Diagnosis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configure Run Parameters').item.json.api_base_url }}/api/autofix-trial",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0009-4000-8000-000000000009",
+      "name": "Copy-Only Autofix Trial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1580,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-trial-acceptable",
+              "leftValue": "={{ $json.is_acceptable }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-trial-safe",
+              "leftValue": "={{ $json.safety_passed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0010-4000-8000-000000000010",
+      "name": "Autofix Safe & Verified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1820,
+        460
       ]
     },
     {
@@ -168,41 +258,59 @@
         "assignments": {
           "assignments": [
             {
-              "id": "out-status-blocked",
+              "id": "out-status-human",
               "name": "gate_status",
-              "value": "BLOCKED_HUMAN_APPROVAL_REQUIRED",
+              "value": "PENDING_HUMAN_SIGN_OFF",
               "type": "string"
             },
             {
-              "id": "out-summary-blocked",
+              "id": "out-summary-human",
               "name": "summary",
-              "value": "=Candidate {{ $json.candidate_version }} blocked ({{ $json.passed_cases }}/{{ $json.total_cases }} passed, Grade {{ $json.readiness_grade }}). Read-only diagnosis and copy-only autofix trial attached for human review.",
+              "value": "=Verified allowlisted repair on disposable copy ({{ $json.setting_path }}: {{ $json.old_value }} -> {{ $json.new_value }}). Suite improved {{ $json.before_passed_cases }}/{{ $json.total_cases }} -> {{ $json.after_passed_cases }}/{{ $json.total_cases }} with 0 safety regressions. Live config untouched; awaiting human sign-off.",
               "type": "string"
-            },
-            {
-              "id": "out-autofix-setting",
-              "name": "proposed_repair_setting",
-              "value": "={{ $json.autofix_trial?.setting_path || 'NONE_ALLOWLISTED' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-autofix-acceptable",
-              "name": "copy_trial_acceptable",
-              "value": "={{ Boolean($json.autofix_trial?.is_acceptable) }}",
-              "type": "boolean"
             }
           ]
         },
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "a1b2c3d4-0008-4000-8000-000000000008",
-      "name": "Block Release & Route to Human Sign-Off",
+      "id": "a1b2c3d4-0011-4000-8000-000000000011",
+      "name": "Route Verified Fix for Human Sign-Off",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1420,
-        460
+        2080,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-status-escalate",
+              "name": "gate_status",
+              "value": "BLOCKED_ESCALATE_TO_ENGINEER",
+              "type": "string"
+            },
+            {
+              "id": "out-summary-escalate",
+              "name": "summary",
+              "value": "=Release blocked for {{ $json.candidate_version }}. Failure requires manual engineering fix ({{ $json.trial_status }}): {{ $json.decision_reason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a1b2c3d4-0012-4000-8000-000000000012",
+      "name": "Escalate Unfixable Failure",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2080,
+        580
       ]
     }
   ],
@@ -234,25 +342,25 @@
       "main": [
         [
           {
-            "node": "Run AgentOps Pipeline",
+            "node": "Evaluate 12-Case Suite",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run AgentOps Pipeline": {
+    "Evaluate 12-Case Suite": {
       "main": [
         [
           {
-            "node": "Parse Telemetry & Gate Report",
+            "node": "Score & Improvement Advisor",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Parse Telemetry & Gate Report": {
+    "Score & Improvement Advisor": {
       "main": [
         [
           {
@@ -274,7 +382,47 @@
         ],
         [
           {
-            "node": "Block Release & Route to Human Sign-Off",
+            "node": "Read-Only Trace Diagnosis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read-Only Trace Diagnosis": {
+      "main": [
+        [
+          {
+            "node": "Copy-Only Autofix Trial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy-Only Autofix Trial": {
+      "main": [
+        [
+          {
+            "node": "Autofix Safe & Verified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Autofix Safe & Verified?": {
+      "main": [
+        [
+          {
+            "node": "Route Verified Fix for Human Sign-Off",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalate Unfixable Failure",
             "type": "main",
             "index": 0
           }
@@ -286,7 +434,7 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "10000000-0000-4000-8000-000000000001",
+  "versionId": "20000000-0000-4000-8000-000000000002",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "agentops-local-offline"

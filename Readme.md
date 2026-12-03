@@ -79,3 +79,4 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 - **Sandbox & Repository Isolation:** Local folders, `.zip` archives, and repositories are copied/extracted into dedicated sandboxes under `data/sandboxes/` with Zip-Slip path validation and separate SQLite databases; original user files and the main database are never modified.
 - **Allowlisted Copy-Only Autofix:** Only `tools.lookup_order_details.retry_count` (bounded `0->1`, `1->2`) and `agent.clarification_instruction` may be proposed, applied strictly to a deep copy.
 - **Human Sign-Off Gate:** Approval persists human sign-off in SQLite and never auto-mutates live agent configurations.
+
